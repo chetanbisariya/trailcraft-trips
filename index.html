@@ -397,7 +397,6 @@
           whatsappChannel: 'https://whatsapp.com/channel/trailcrafttrips',
           telegram: 'https://t.me/trailcrafttrips',
           facebook: 'https://facebook.com/trailcrafttrips',
-          linkedin: 'https://linkedin.com/company/trailcrafttrips',
           email: 'hello@trailcrafttrips.in',
           hashtag: '#TrailCraftTrips',
         },
@@ -3489,7 +3488,6 @@
           { key: 'telegram', label: 'Telegram', icon: 'send', url: s.telegram, cls: 'bg-sky-500 hover:bg-sky-600 text-white' },
           { key: 'twitter', label: 'X / Twitter', icon: 'twitter', url: s.twitter, cls: 'bg-slate-900 hover:bg-slate-800 text-white' },
           { key: 'facebook', label: 'Facebook', icon: 'facebook', url: s.facebook, cls: 'bg-blue-600 hover:bg-blue-700 text-white' },
-          { key: 'linkedin', label: 'LinkedIn', icon: 'linkedin', url: s.linkedin, cls: 'bg-[#0a66c2] hover:opacity-90 text-white' },
         ];
         return items.filter(i => i.url && String(i.url).trim());
       }
@@ -5078,10 +5076,6 @@
                 <input id="socFbUrl" type="url" value="${escapeHtml(getSocials().facebook || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
               </div>
               <div>
-                <label class="block font-semibold text-slate-600 mb-1">LinkedIn URL</label>
-                <input id="socLiUrl" type="url" value="${escapeHtml(getSocials().linkedin || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-              </div>
-              <div>
                 <label class="block font-semibold text-slate-600 mb-1">Public Contact Email</label>
                 <input id="socEmail" type="email" value="${escapeHtml(getSocials().email || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
               </div>
@@ -5204,7 +5198,6 @@
             telegram: document.getElementById('socTgUrl').value.trim(),
             twitter: document.getElementById('socXUrl').value.trim(),
             facebook: document.getElementById('socFbUrl').value.trim(),
-            linkedin: document.getElementById('socLiUrl').value.trim(),
             email: document.getElementById('socEmail').value.trim(),
           };
           persistAll();
