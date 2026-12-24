@@ -13,6 +13,8 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -193,6 +195,21 @@
     </div>
   </footer>
 
+  <!-- Floating Trip Compare Bar -->
+  <div id="compareBar" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-40 max-w-xl w-[calc(100%-2rem)] bg-slate-900 text-white rounded-2xl shadow-2xl border border-slate-700 px-4 py-3 flex items-center justify-between gap-3">
+    <div class="min-w-0">
+      <div class="text-xs font-bold flex items-center gap-1.5">
+        <i data-lucide="columns-2" class="w-4 h-4 text-brand-400"></i>
+        <span id="compareBarCount">0 trips selected</span>
+      </div>
+      <div id="compareBarNames" class="text-[11px] text-slate-300 truncate"></div>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <button type="button" id="clearCompareBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold">Clear</button>
+      <button type="button" id="openCompareModalBtn" class="px-3.5 py-1.5 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold">Compare Now</button>
+    </div>
+  </div>
+
   <!-- Reusable In-Page Modal Container -->
   <div id="modalOverlay" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
     <div id="modalCard" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] overflow-y-auto fade-in">
@@ -312,6 +329,9 @@
         prefs: 'trailcraft_ui_prefs_v1',
         wallet: 'trailcraft_wallet_v1',
         subscribers: 'trailcraft_subscribers_v1',
+        visaChecklist: 'trailcraft_visa_checklist_v1',
+        photoContest: 'trailcraft_photo_contest_v1',
+        vendorPayouts: 'trailcraft_vendor_payouts_v1',
         tripCosts: 'trailcraft_trip_costs_v1',
         ambassadors: 'trailcraft_ambassadors_v1',
         npsScores: 'trailcraft_nps_v1',
@@ -690,6 +710,18 @@
         trips: safeReadStorage(STORAGE_KEYS.trips, DEFAULT_TRIPS.map(t => ({ ...t }))),
         bookings: safeReadStorage(STORAGE_KEYS.bookings, []),
         subscribers: safeReadStorage(STORAGE_KEYS.subscribers, []),
+        compareTripIds: [],
+        visaChecked: safeReadStorage(STORAGE_KEYS.visaChecklist, {}),
+        contestEntries: safeReadStorage(STORAGE_KEYS.photoContest, [
+          { id: 'c1', handle: '@arjun.wanders', trip: 'Coorg Weekend Getaway', caption: 'Golden hour above the coffee clouds at Mandalpatti!', votes: 24, voted: false },
+          { id: 'c2', handle: '@priya.roams', trip: 'Gokarna Beach Trek', caption: 'Half Moon Beach sunset with the whole crew.', votes: 19, voted: false },
+          { id: 'c3', handle: '@rohan.trails', trip: 'Hampi Heritage & Bouldering Escape', caption: 'Sunrise views across Matanga Hill boulders.', votes: 14, voted: false },
+        ]),
+        vendorPayouts: safeReadStorage(STORAGE_KEYS.vendorPayouts, [
+          { id: 'vp1', trip: 'Coorg Weekend Getaway', vendor: 'Kaveri Mist Homestay', category: 'Homestay', total: 18000, paid: 9000, notes: '50% advance paid via UPI' },
+          { id: 'vp2', trip: 'Gokarna Beach Trek', vendor: 'Sri Sai Tempo Travels', category: 'Transport', total: 22000, paid: 22000, notes: 'Settled in full' },
+        ]),
+        forexRates: { IDR: 192.5, VND: 300.0, THB: 0.41, AED: 0.0435 },
         selectedTripId: null,
         checkoutDraft: null, // Holds in-progress checkout before UTR submission
         lastBookingId: null,
@@ -755,6 +787,9 @@
         safeWriteStorage(STORAGE_KEYS.prefs, state.uiPrefs);
         safeWriteStorage(STORAGE_KEYS.wallet, state.wallet);
         safeWriteStorage(STORAGE_KEYS.subscribers, state.subscribers);
+        safeWriteStorage(STORAGE_KEYS.visaChecklist, state.visaChecked);
+        safeWriteStorage(STORAGE_KEYS.photoContest, state.contestEntries);
+        safeWriteStorage(STORAGE_KEYS.vendorPayouts, state.vendorPayouts);
         safeWriteStorage(STORAGE_KEYS.tripCosts, state.tripCosts);
         safeWriteStorage(STORAGE_KEYS.ambassadors, state.ambassadors);
         safeWriteStorage(STORAGE_KEYS.npsScores, state.npsScores);
@@ -1316,6 +1351,580 @@
       // ============================================================
       // MAIN RENDER DISPATCH
       // ============================================================
+      // ============================================================
+      // 10 NEW GROWTH, INTERNATIONAL & OPS FEATURES
+      // ============================================================
+      const TRIP_ROUTE_COORDS = {
+        'coorg-weekend': { name: 'Coorg (Madikeri)', lat: 12.4209, lon: 75.7397, origin: [12.9719, 77.5937], originName: 'Bengaluru' },
+        'gokarna-beach-trek': { name: 'Gokarna Beach', lat: 14.5479, lon: 74.3188, origin: [12.9719, 77.5937], originName: 'Bengaluru' },
+        'chikmagalur-mullayanagiri': { name: 'Chikmagalur', lat: 13.3161, lon: 75.7720, origin: [12.9719, 77.5937], originName: 'Bengaluru' },
+        'hampi-heritage': { name: 'Hampi', lat: 15.3350, lon: 76.4600, origin: [12.9719, 77.5937], originName: 'Bengaluru' },
+        'wayanad-retreat': { name: 'Wayanad', lat: 11.6854, lon: 76.1320, origin: [12.9719, 77.5937], originName: 'Bengaluru' },
+        'dandeli-rafting': { name: 'Dandeli', lat: 15.2361, lon: 74.6173, origin: [12.9719, 77.5937], originName: 'Bengaluru' },
+        'pondicherry-surf': { name: 'Pondicherry', lat: 11.9416, lon: 79.8083, origin: [12.9719, 77.5937], originName: 'Bengaluru' },
+        'ooty-coonoor': { name: 'Ooty & Coonoor', lat: 11.4102, lon: 76.6950, origin: [12.9719, 77.5937], originName: 'Bengaluru' },
+        'munnar-tea': { name: 'Munnar', lat: 10.0889, lon: 77.0595, origin: [12.9719, 77.5937], originName: 'Bengaluru' },
+        'goa-holi': { name: 'Goa', lat: 15.2993, lon: 74.1240, origin: [12.9719, 77.5937], originName: 'Bengaluru' },
+        'varkala-good-friday': { name: 'Varkala', lat: 8.7379, lon: 76.7163, origin: [12.9719, 77.5937], originName: 'Bengaluru' },
+        'sakleshpur-good-friday': { name: 'Sakleshpur', lat: 12.9442, lon: 75.7866, origin: [12.9719, 77.5937], originName: 'Bengaluru' },
+        'bali-escape': { name: 'Ubud, Bali', lat: -8.5069, lon: 115.2625, origin: [13.1986, 77.7066], originName: 'BLR Airport' },
+        'vietnam-highlights': { name: 'Hanoi & Ha Long Bay', lat: 20.9101, lon: 107.1839, origin: [13.1986, 77.7066], originName: 'BLR Airport' },
+        'thailand-tropical': { name: 'Phuket & Krabi', lat: 7.8804, lon: 98.3923, origin: [13.1986, 77.7066], originName: 'BLR Airport' },
+        'dubai-diwali': { name: 'Dubai', lat: 25.2048, lon: 55.2708, origin: [13.1986, 77.7066], originName: 'BLR Airport' },
+      };
+
+      const INTL_VISA_INFO = {
+        bali: { currency: 'IDR', currencyName: 'Indonesian Rupiah', visaType: 'Visa on Arrival (e-VoA)', fee: '~₹2,700 (IDR 500,000)', note: '6+ months passport validity & return ticket required.' },
+        vietnam: { currency: 'VND', currencyName: 'Vietnamese Dong', visaType: 'e-Visa (Online)', fee: '~₹2,100 ($25 USD)', note: 'Apply 7–10 days before departure.' },
+        thailand: { currency: 'THB', currencyName: 'Thai Baht', visaType: 'Visa-Free / e-VoA (Verify)', fee: 'Check current embassy rule', note: 'Carry return ticket, hotel voucher & proof of funds.' },
+        dubai: { currency: 'AED', currencyName: 'UAE Dirham', visaType: 'UAE Tourist e-Visa', fee: '~₹6,500–₹8,500', note: '6+ months passport validity + travel insurance.' },
+      };
+
+      function getTripVisaInfo(trip) {
+        const title = (trip?.title || '').toLowerCase();
+        if (title.includes('bali')) return INTL_VISA_INFO.bali;
+        if (title.includes('vietnam')) return INTL_VISA_INFO.vietnam;
+        if (title.includes('thailand')) return INTL_VISA_INFO.thailand;
+        if (title.includes('dubai')) return INTL_VISA_INFO.dubai;
+        return { currency: 'THB', currencyName: 'Local Currency', visaType: 'Tourist Visa / e-Visa', fee: 'Varies by country', note: 'Keep 6+ months passport validity & travel insurance.' };
+      }
+
+      function parseTripStartDate(datesStr) {
+        const m = String(datesStr || '').match(/([A-Za-z]{3})\s+(\d{1,2})[^0-9]*(\d{4})/);
+        if (!m) return null;
+        const d = new Date(`${m[1]} ${m[2]}, ${m[3]} 06:00:00`);
+        return isNaN(d.getTime()) ? null : d;
+      }
+
+      function formatDepartureCountdown(datesStr) {
+        const target = parseTripStartDate(datesStr);
+        if (!target) return 'Upcoming';
+        const diff = target.getTime() - Date.now();
+        if (diff <= 0) return 'Departed / Live';
+        const days = Math.floor(diff / 86400000);
+        const hrs = Math.floor((diff % 86400000) / 3600000);
+        const mins = Math.floor((diff % 3600000) / 60000);
+        if (days > 0) return `Departs in ${days}d ${hrs}h`;
+        return `Departs in ${hrs}h ${mins}m`;
+      }
+
+      setInterval(() => {
+        document.querySelectorAll('[data-countdown-dates]').forEach(el => {
+          el.textContent = formatDepartureCountdown(el.getAttribute('data-countdown-dates'));
+        });
+      }, 60000);
+
+      function toggleCompareTrip(tripId) {
+        const idx = state.compareTripIds.indexOf(tripId);
+        if (idx >= 0) {
+          state.compareTripIds.splice(idx, 1);
+        } else {
+          if (state.compareTripIds.length >= 3) {
+            showToast('You can compare up to 3 trips at a time.', 'info');
+            return;
+          }
+          state.compareTripIds.push(tripId);
+        }
+        updateCompareBar();
+        render();
+      }
+
+      function updateCompareBar() {
+        const bar = document.getElementById('compareBar');
+        if (!bar) return;
+        const show = state.mode === 'customer' && state.compareTripIds.length > 0;
+        bar.classList.toggle('hidden', !show);
+        if (show) {
+          const names = state.compareTripIds.map(id => getTripById(id)?.title || id);
+          document.getElementById('compareBarCount').textContent = `${names.length} trip${names.length > 1 ? 's' : ''} selected to compare`;
+          document.getElementById('compareBarNames').textContent = names.join(' vs ');
+        }
+        const clearBtn = document.getElementById('clearCompareBtn');
+        if (clearBtn && !clearBtn._wired) {
+          clearBtn._wired = true;
+          clearBtn.addEventListener('click', () => {
+            state.compareTripIds = [];
+            updateCompareBar();
+            render();
+          });
+        }
+        const openBtn = document.getElementById('openCompareModalBtn');
+        if (openBtn && !openBtn._wired) {
+          openBtn._wired = true;
+          openBtn.addEventListener('click', openCompareModal);
+        }
+      }
+
+      function openCompareModal() {
+        const trips = state.compareTripIds.map(id => getTripById(id)).filter(Boolean);
+        if (trips.length === 0) return;
+        openModal(`
+          <div class="p-5 sm:p-6 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">Side-by-Side Trip Comparison</h3>
+                <p class="text-xs text-slate-500">Comparing ${trips.length} selected trip${trips.length > 1 ? 's' : ''}.</p>
+              </div>
+              <button type="button" data-action="close-modal" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200">
+                    <th class="py-2 pr-3 text-slate-500 font-semibold">Feature</th>
+                    ${trips.map(t => `<th class="py-2 px-3 font-extrabold text-slate-900 min-w-[150px]">${escapeHtml(t.title)}</th>`).join('')}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr><td class="py-2 pr-3 font-semibold text-slate-500">Price / Seat</td>${trips.map(t => `<td class="py-2 px-3 font-extrabold text-brand-700">${formatINR(t.price)}</td>`).join('')}</tr>
+                  <tr><td class="py-2 pr-3 font-semibold text-slate-500">Dates</td>${trips.map(t => `<td class="py-2 px-3">${escapeHtml(t.dates)}</td>`).join('')}</tr>
+                  <tr><td class="py-2 pr-3 font-semibold text-slate-500">Region</td>${trips.map(t => `<td class="py-2 px-3">${t.category === 'International' ? '✈️ International' : '🇮🇳 India'}</td>`).join('')}</tr>
+                  <tr><td class="py-2 pr-3 font-semibold text-slate-500">Countdown</td>${trips.map(t => `<td class="py-2 px-3 font-semibold text-amber-700">${escapeHtml(formatDepartureCountdown(t.dates))}</td>`).join('')}</tr>
+                  <tr><td class="py-2 pr-3 font-semibold text-slate-500">Spots Left</td>${trips.map(t => `<td class="py-2 px-3 font-bold">${getAvailableSeats(t)} / ${t.maxCapacity}</td>`).join('')}</tr>
+                  <tr><td class="py-2 pr-3 font-semibold text-slate-500">Pickup</td>${trips.map(t => `<td class="py-2 px-3 text-slate-600">${escapeHtml(t.pickupPoint)}</td>`).join('')}</tr>
+                  <tr><td class="py-2 pr-3 font-semibold text-slate-500">Highlights</td>${trips.map(t => `<td class="py-2 px-3 text-slate-600">${escapeHtml((t.highlights || []).slice(0, 3).join(' • '))}</td>`).join('')}</tr>
+                  <tr><td class="py-2 pr-3"></td>${trips.map(t => `<td class="py-3 px-3"><button type="button" data-cmp-book="${escapeHtml(t.id)}" class="w-full py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold">View &amp; Book</button></td>`).join('')}</tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `, 'max-w-3xl');
+        document.querySelectorAll('[data-cmp-book]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            closeModal();
+            state.selectedTripId = btn.getAttribute('data-cmp-book');
+            state.customerView = 'detail';
+            render();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+      }
+
+      function downloadTripIcs(trip, bookingId = '') {
+        const start = parseTripStartDate(trip.dates) || new Date(Date.now() + 7 * 86400000);
+        const end = new Date(start.getTime() + 48 * 3600000);
+        const fmt = (d) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+        const lines = [
+          'BEGIN:VCALENDAR',
+          'VERSION:2.0',
+          'PRODID:-//TrailCraft Trips//EN',
+          'BEGIN:VEVENT',
+          `UID:${bookingId || trip.id || Date.now()}@trailcrafttrips`,
+          `DTSTAMP:${fmt(new Date())}`,
+          `DTSTART:${fmt(start)}`,
+          `DTEND:${fmt(end)}`,
+          `SUMMARY:${trip.title}${bookingId ? ' (' + bookingId + ')' : ''}`,
+          `LOCATION:${trip.pickupPoint || 'Bengaluru'}`,
+          `DESCRIPTION:${state.settings.companyName || 'TrailCraft Trips'} — ${trip.dates}`,
+          'END:VEVENT',
+          'END:VCALENDAR',
+        ];
+        const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${(trip.id || 'trip')}.ics`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        showToast('Calendar invite (.ics) downloaded!', 'success');
+      }
+
+      function initTripLeafletMap(trip) {
+        const el = document.getElementById('tripLeafletMap');
+        if (!el) return;
+        const rc = TRIP_ROUTE_COORDS[trip.id] || { name: trip.title, lat: 12.9719, lon: 77.5937, origin: [12.9719, 77.5937], originName: 'Bengaluru' };
+        if (typeof L === 'undefined') {
+          el.innerHTML = `<div class="h-full flex items-center justify-center text-xs text-slate-500 p-4 text-center">Interactive map requires internet. Use the Google Maps button above for live directions.</div>`;
+          return;
+        }
+        try {
+          const map = L.map(el, { scrollWheelZoom: false }).setView([rc.lat, rc.lon], 7);
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles © Esri' }).addTo(map);
+          L.marker(rc.origin).addTo(map).bindPopup(`<b>Pickup:</b> ${escapeHtml(rc.originName)}`);
+          L.marker([rc.lat, rc.lon]).addTo(map).bindPopup(`<b>Destination:</b> ${escapeHtml(rc.name)}`).openPopup();
+          const line = L.polyline([rc.origin, [rc.lat, rc.lon]], { color: '#0d9488', weight: 3, dashArray: '6,6' }).addTo(map);
+          map.fitBounds(line.getBounds(), { padding: [32, 32] });
+        } catch (err) {
+          el.innerHTML = `<div class="h-full flex items-center justify-center text-xs text-slate-500 p-4">Could not load map tiles right now.</div>`;
+        }
+      }
+
+      function buildInternationalVisaForexHtml(trip) {
+        const info = getTripVisaInfo(trip);
+        const keyBase = trip.id || 'intl';
+        const checks = [
+          { id: 'passport', label: 'Passport valid for 6+ months beyond return date' },
+          { id: 'visa', label: `Apply / ready for ${info.visaType}` },
+          { id: 'tickets', label: 'Return flight tickets & hotel confirmation PDF' },
+          { id: 'insurance', label: 'Travel & medical insurance policy' },
+          { id: 'forex', label: `Carry local cash / forex card (${info.currency})` },
+        ];
+        const saved = state.visaChecked[keyBase] || {};
+        const rate = state.forexRates[info.currency] || 1;
+        return `
+          <section class="p-4 sm:p-5 rounded-2xl bg-sky-50 border border-sky-200 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold text-sky-900 flex items-center gap-1.5">
+                  <i data-lucide="plane-takeoff" class="w-4 h-4 text-sky-600"></i>
+                  Visa &amp; Passport Readiness (${escapeHtml(info.visaType)})
+                </h3>
+                <p class="text-[11px] text-sky-800 mt-0.5">Est. fee: <strong>${escapeHtml(info.fee)}</strong> • ${escapeHtml(info.note)}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-white text-sky-800 text-[10px] font-bold border border-sky-200 self-start">International</span>
+            </div>
+            <div class="space-y-1.5">
+              ${checks.map(c => `
+                <label class="flex items-center gap-2 text-xs text-slate-800 cursor-pointer">
+                  <input type="checkbox" data-visa-check="${c.id}" ${saved[c.id] ? 'checked' : ''} class="rounded text-brand-600" />
+                  <span class="${saved[c.id] ? 'line-through text-slate-400' : ''}">${escapeHtml(c.label)}</span>
+                </label>
+              `).join('')}
+            </div>
+            <div class="pt-3 border-t border-sky-200/80 flex flex-col sm:flex-row sm:items-center gap-2">
+              <span class="text-xs font-bold text-sky-900 shrink-0">Quick Forex (INR → ${info.currency}):</span>
+              <input id="detailFxInr" type="number" min="0" value="10000" class="w-28 px-2.5 py-1.5 rounded-lg border border-sky-200 bg-white text-xs font-mono" />
+              <span class="text-xs font-bold text-slate-700">= <span id="detailFxOut">${(10000 * rate).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span> ${info.currency}</span>
+              <span class="text-[10px] text-sky-700">(indicative rate)</span>
+            </div>
+          </section>
+        `;
+      }
+
+      function wireInternationalVisaForex(trip) {
+        const keyBase = trip.id || 'intl';
+        document.querySelectorAll('[data-visa-check]').forEach(cb => {
+          cb.addEventListener('change', () => {
+            if (!state.visaChecked[keyBase]) state.visaChecked[keyBase] = {};
+            state.visaChecked[keyBase][cb.getAttribute('data-visa-check')] = cb.checked;
+            persistAll();
+            const span = cb.nextElementSibling;
+            if (span) span.className = cb.checked ? 'line-through text-slate-400' : '';
+          });
+        });
+        const info = getTripVisaInfo(trip);
+        const inp = document.getElementById('detailFxInr');
+        const out = document.getElementById('detailFxOut');
+        if (inp && out) {
+          inp.addEventListener('input', () => {
+            const v = Math.max(0, Number(inp.value) || 0);
+            const r = state.forexRates[info.currency] || 1;
+            out.textContent = (v * r).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+          });
+        }
+      }
+
+      function openForexModal(defaultCur = 'THB') {
+        openModal(`
+          <div class="p-5 sm:p-6 space-y-4">
+            <div class="flex items-start justify-between">
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">Forex &amp; Pocket-Money Converter</h3>
+                <p class="text-xs text-slate-500">Indicative INR rates for your International trips.</p>
+              </div>
+              <button type="button" data-action="close-modal" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Amount (INR ₹)</label>
+                <input id="fxModalInr" type="number" min="0" value="15000" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Currency</label>
+                <select id="fxModalCur" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold">
+                  <option value="IDR" ${defaultCur === 'IDR' ? 'selected' : ''}>IDR — Bali (Rupiah)</option>
+                  <option value="VND" ${defaultCur === 'VND' ? 'selected' : ''}>VND — Vietnam (Dong)</option>
+                  <option value="THB" ${defaultCur === 'THB' ? 'selected' : ''}>THB — Thailand (Baht)</option>
+                  <option value="AED" ${defaultCur === 'AED' ? 'selected' : ''}>AED — Dubai (Dirham)</option>
+                </select>
+              </div>
+            </div>
+            <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200 text-center">
+              <div class="text-xs text-sky-700 font-semibold">Estimated Local Cash</div>
+              <div id="fxModalResult" class="text-2xl font-extrabold text-slate-900 mt-1"></div>
+              <div id="fxModalNote" class="text-[11px] text-slate-500 mt-1">Indicative offline rate • Refresh for live rate</div>
+            </div>
+            <button type="button" id="fxRefreshLiveBtn" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Fetch Live Exchange Rates</button>
+          </div>
+        `, 'max-w-md');
+        const update = () => {
+          const inr = Math.max(0, Number(document.getElementById('fxModalInr').value) || 0);
+          const cur = document.getElementById('fxModalCur').value;
+          const r = state.forexRates[cur] || 1;
+          document.getElementById('fxModalResult').textContent = `${(inr * r).toLocaleString('en-IN', { maximumFractionDigits: 2 })} ${cur}`;
+        };
+        document.getElementById('fxModalInr').addEventListener('input', update);
+        document.getElementById('fxModalCur').addEventListener('change', update);
+        document.getElementById('fxRefreshLiveBtn').addEventListener('click', async () => {
+          try {
+            const resp = await fetch('https://open.er-api.com/v6/latest/INR');
+            const data = await resp.json();
+            if (data?.rates) {
+              ['IDR', 'VND', 'THB', 'AED'].forEach(c => { if (data.rates[c]) state.forexRates[c] = data.rates[c]; });
+              document.getElementById('fxModalNote').textContent = 'Live rates updated!';
+              update();
+              showToast('Live forex rates loaded!', 'success');
+            }
+          } catch {
+            showToast('Using indicative offline rates right now.', 'info');
+          }
+        });
+        update();
+      }
+
+      function openTripQuizModal() {
+        openModal(`
+          <div class="p-5 sm:p-6 space-y-4">
+            <div class="flex items-start justify-between">
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">30-Second Trip Finder Quiz</h3>
+                <p class="text-xs text-slate-500">Pick your vibe &amp; budget to get your top 3 matches.</p>
+              </div>
+              <button type="button" data-action="close-modal" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Region</label>
+                <select id="qzRegion" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+                  <option value="Any">Either India or International</option>
+                  <option value="India">🇮🇳 India Weekend</option>
+                  <option value="International">✈️ International</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Budget / Person</label>
+                <select id="qzBudget" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+                  <option value="6000">Under ₹6,000</option>
+                  <option value="10000">Under ₹10,000</option>
+                  <option value="99999" selected>Any Budget</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block font-semibold text-slate-600 mb-1">Vibe</label>
+                <select id="qzVibe" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+                  <option value="trek">Hills, Trekking &amp; Misty Mornings</option>
+                  <option value="beach">Beach, Surf &amp; Island Sunsets</option>
+                  <option value="culture">Heritage, City &amp; Nightlife</option>
+                </select>
+              </div>
+            </div>
+            <button type="button" id="qzRunBtn" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold">Find My Matches</button>
+            <div id="qzResults" class="space-y-2"></div>
+          </div>
+        `, 'max-w-lg');
+        document.getElementById('qzRunBtn').addEventListener('click', () => {
+          const region = document.getElementById('qzRegion').value;
+          const budget = Number(document.getElementById('qzBudget').value);
+          const vibe = document.getElementById('qzVibe').value;
+          const scored = state.trips.map(t => {
+            let score = 50;
+            if (region === 'Any' || (t.category || 'India') === region) score += 25;
+            if (t.price <= budget) score += 15; else score -= 25;
+            const hay = `${t.title} ${(t.highlights || []).join(' ')}`.toLowerCase();
+            if (vibe === 'trek' && /trek|hill|tea|mist|estate|waterfall|peak|rafting/.test(hay)) score += 25;
+            if (vibe === 'beach' && /beach|surf|island|cliff|goa|bali|thailand|gokarna|varkala/.test(hay)) score += 25;
+            if (vibe === 'culture' && /heritage|hampi|dubai|vietnam|french|skyline|city/.test(hay)) score += 25;
+            return { trip: t, score };
+          }).sort((a, b) => b.score - a.score).slice(0, 3);
+          const res = document.getElementById('qzResults');
+          res.innerHTML = scored.map(({ trip }) => `
+            <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-2 bg-slate-50">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(trip.title)}</div>
+                <div class="text-[11px] text-slate-500">${escapeHtml(trip.dates)} • ${formatINR(trip.price)}</div>
+              </div>
+              <button type="button" data-qz-open="${escapeHtml(trip.id)}" class="px-3 py-1.5 rounded-lg bg-brand-600 text-white text-[11px] font-bold shrink-0">View</button>
+            </div>
+          `).join('');
+          res.querySelectorAll('[data-qz-open]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              closeModal();
+              state.selectedTripId = btn.getAttribute('data-qz-open');
+              state.customerView = 'detail';
+              render();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+          });
+        });
+      }
+
+      function openPhotoContestModal() {
+        const sorted = [...(state.contestEntries || [])].sort((a, b) => b.votes - a.votes);
+        openModal(`
+          <div class="p-5 sm:p-6 space-y-4">
+            <div class="flex items-start justify-between">
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">Monthly Photo Contest 🏆</h3>
+                <p class="text-xs text-slate-500">Top-voted #TrailCraftTrips entry wins 1 free weekend seat!</p>
+              </div>
+              <button type="button" data-action="close-modal" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="space-y-2.5 max-h-60 overflow-y-auto">
+              ${sorted.map((c, idx) => `
+                <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-3 ${idx === 0 ? 'bg-amber-50/70 border-amber-200' : 'bg-white'}">
+                  <div class="min-w-0">
+                    <div class="text-xs font-extrabold text-slate-900">${idx === 0 ? '👑 ' : ''}${escapeHtml(c.handle)} <span class="font-normal text-slate-500">• ${escapeHtml(c.trip)}</span></div>
+                    <div class="text-[11px] text-slate-600 mt-0.5">${escapeHtml(c.caption)}</div>
+                  </div>
+                  <button type="button" data-vote-contest="${escapeHtml(c.id)}" class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 ${c.voted ? 'bg-pink-600 text-white' : 'bg-slate-100 hover:bg-pink-50 text-slate-800'}">
+                    ❤️ ${c.votes}
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+            <form id="contestSubmitForm" class="pt-3 border-t border-slate-200 space-y-2">
+              <div class="text-xs font-bold text-slate-800">Submit Your Entry</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input id="ctHandle" type="text" required placeholder="@yourhandle" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+                <input id="ctTrip" type="text" required placeholder="Trip name" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+              </div>
+              <input id="ctCaption" type="text" required placeholder="Short photo caption..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+              <button type="submit" class="w-full py-2 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold">Submit Entry</button>
+            </form>
+          </div>
+        `, 'max-w-lg');
+        document.querySelectorAll('[data-vote-contest]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const entry = state.contestEntries.find(x => x.id === btn.getAttribute('data-vote-contest'));
+            if (!entry) return;
+            entry.voted = !entry.voted;
+            entry.votes += entry.voted ? 1 : -1;
+            persistAll();
+            openPhotoContestModal();
+          });
+        });
+        document.getElementById('contestSubmitForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          state.contestEntries.push({
+            id: 'c-' + Date.now(),
+            handle: document.getElementById('ctHandle').value.trim(),
+            trip: document.getElementById('ctTrip').value.trim(),
+            caption: document.getElementById('ctCaption').value.trim(),
+            votes: 1,
+            voted: true,
+          });
+          persistAll();
+          showToast('Contest entry submitted!', 'success');
+          openPhotoContestModal();
+        });
+      }
+
+      function openRoomingManifestModal() {
+        const list = state.bookings.filter(b => b.status === 'Confirmed' || b.status === 'Pending');
+        openModal(`
+          <div class="p-5 sm:p-6 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">Rooming &amp; Pickup Manifest</h3>
+                <p class="text-xs text-slate-500">${list.length} active booking(s) — ready for Captain print-out.</p>
+              </div>
+              <button type="button" data-action="close-modal" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="overflow-x-auto max-h-96">
+              <table class="w-full text-[11px] text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-500">
+                    <th class="py-2 pr-2">Booking / Name</th>
+                    <th class="py-2 px-2">Trip</th>
+                    <th class="py-2 px-2">Seats</th>
+                    <th class="py-2 px-2">Bus / Room / Meal</th>
+                    <th class="py-2 px-2">Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${list.length === 0 ? `<tr><td colspan="5" class="py-6 text-center text-slate-400">No bookings yet.</td></tr>` : list.map(b => `
+                    <tr>
+                      <td class="py-2 pr-2"><strong>${escapeHtml(b.customerName)}</strong><br><span class="text-slate-500 font-mono">${escapeHtml(b.id)} • ${escapeHtml(b.phone)}</span></td>
+                      <td class="py-2 px-2">${escapeHtml(b.tripTitle)}</td>
+                      <td class="py-2 px-2 font-bold">${b.seats}</td>
+                      <td class="py-2 px-2 text-slate-600">${escapeHtml([b.seatPref, b.roomPref, b.mealPref].filter(Boolean).join(' / ') || 'Standard')}</td>
+                      <td class="py-2 px-2"><span class="px-2 py-0.5 rounded-full ${b.status === 'Confirmed' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'} font-bold">${escapeHtml(b.status)}</span></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+            <button type="button" onclick="window.print()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+              <i data-lucide="printer" class="w-4 h-4"></i>Print Manifest Sheet
+            </button>
+          </div>
+        `, 'max-w-3xl');
+      }
+
+      function renderVendorPayoutTracker() {
+        const box = document.getElementById('vendorPayoutTracker');
+        if (!box) return;
+        const rows = state.vendorPayouts || [];
+        const total = rows.reduce((s, r) => s + (Number(r.total) || 0), 0);
+        const paid = rows.reduce((s, r) => s + (Number(r.paid) || 0), 0);
+        const due = Math.max(0, total - paid);
+        box.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">Vendor Payout &amp; Driver Settlement Tracker</h3>
+              <p class="text-xs text-slate-500">Track homestay, bus, guide, and permit advances.</p>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] font-bold">
+              <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800">Paid: ${formatINR(paid)}</span>
+              <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800">Due: ${formatINR(due)}</span>
+            </div>
+          </div>
+          <div class="space-y-2">
+            ${rows.map(r => {
+              const bal = Math.max(0, (Number(r.total) || 0) - (Number(r.paid) || 0));
+              return `
+                <div class="p-3 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                  <div>
+                    <div class="font-bold text-slate-900">${escapeHtml(r.vendor)} <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 ml-1">${escapeHtml(r.category)}</span></div>
+                    <div class="text-[11px] text-slate-500">${escapeHtml(r.trip)}${r.notes ? ' • ' + escapeHtml(r.notes) : ''}</div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold ${bal === 0 ? 'text-emerald-700' : 'text-amber-700'}">${bal === 0 ? 'Settled' : 'Due ' + formatINR(bal)}</span>
+                    ${bal > 0 ? `<button type="button" data-vp-settle="${escapeHtml(r.id)}" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">Mark Paid</button>` : ''}
+                    <button type="button" data-vp-del="${escapeHtml(r.id)}" class="p-1 text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <form id="vpAddForm" class="grid grid-cols-1 sm:grid-cols-5 gap-2 pt-2 border-t border-slate-100 text-xs">
+            <input id="vpVendor" type="text" required placeholder="Vendor / Driver" class="px-2.5 py-1.5 rounded-lg border border-slate-200" />
+            <input id="vpTrip" type="text" required placeholder="Trip name" class="px-2.5 py-1.5 rounded-lg border border-slate-200" />
+            <select id="vpCat" class="px-2.5 py-1.5 rounded-lg border border-slate-200">
+              <option>Homestay</option><option>Transport</option><option>Guide</option><option>Meals</option><option>Permits</option>
+            </select>
+            <input id="vpTotal" type="number" min="0" required placeholder="Total ₹" class="px-2.5 py-1.5 rounded-lg border border-slate-200" />
+            <button type="submit" class="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold">+ Add Payout</button>
+          </form>
+        `;
+        box.querySelectorAll('[data-vp-settle]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const item = state.vendorPayouts.find(x => x.id === btn.getAttribute('data-vp-settle'));
+            if (item) { item.paid = item.total; persistAll(); renderVendorPayoutTracker(); refreshIcons(); }
+          });
+        });
+        box.querySelectorAll('[data-vp-del]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.vendorPayouts = state.vendorPayouts.filter(x => x.id !== btn.getAttribute('data-vp-del'));
+            persistAll(); renderVendorPayoutTracker(); refreshIcons();
+          });
+        });
+        document.getElementById('vpAddForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          state.vendorPayouts.unshift({
+            id: 'vp-' + Date.now(),
+            vendor: document.getElementById('vpVendor').value.trim(),
+            trip: document.getElementById('vpTrip').value.trim(),
+            category: document.getElementById('vpCat').value,
+            total: Math.max(0, Number(document.getElementById('vpTotal').value) || 0),
+            paid: 0,
+            notes: 'Pending advance',
+          });
+          persistAll(); renderVendorPayoutTracker(); refreshIcons();
+          showToast('Vendor payout added!', 'success');
+        });
+        refreshIcons();
+      }
+
       function render() {
         updateHeader();
         renderFooterSocials();
@@ -1480,11 +2089,19 @@
                         ${trip.category === 'International' ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-slate-950">✈️ International</span>` : ''}
                         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900/80 text-white backdrop-blur">${computeTripMatchScore(trip)}% Match</span>
                       </div>
-                      <button type="button" data-share-trip="${escapeHtml(trip.id)}" aria-label="Share ${escapeHtml(trip.title)}"
-                        class="absolute top-3.5 right-3.5 px-3 py-1.5 rounded-full bg-white/95 hover:bg-white text-slate-900 text-xs font-semibold shadow-sm flex items-center gap-1.5 transition-colors">
-                        <i data-lucide="share-2" class="w-3.5 h-3.5 text-brand-600"></i>
-                        <span>Share</span>
-                      </button>
+                      <div class="absolute top-3.5 right-3.5 flex items-center gap-1.5">
+                        <button type="button" data-compare-trip="${escapeHtml(trip.id)}" title="Compare Trip"
+                          class="px-2.5 py-1.5 rounded-full text-[11px] font-bold shadow-sm flex items-center gap-1 transition-colors ${state.compareTripIds.includes(trip.id) ? 'bg-brand-600 text-white' : 'bg-white/95 hover:bg-white text-slate-800'}">
+                          <i data-lucide="columns-2" class="w-3 h-3"></i>
+                          <span>${state.compareTripIds.includes(trip.id) ? 'Added' : 'Compare'}</span>
+                        </button>
+                        <button type="button" data-share-trip="${escapeHtml(trip.id)}" aria-label="Share ${escapeHtml(trip.title)}"
+                          class="px-3 py-1.5 rounded-full bg-white/95 hover:bg-white text-slate-900 text-xs font-semibold shadow-sm flex items-center gap-1.5 transition-colors">
+                          <i data-lucide="share-2" class="w-3.5 h-3.5 text-brand-600"></i>
+                          <span>Share</span>
+                        </button>
+                      </div>
+                      <div class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-full bg-slate-900/80 text-amber-300 text-[10px] font-bold backdrop-blur" data-countdown-dates="${escapeHtml(trip.dates)}">${escapeHtml(formatDepartureCountdown(trip.dates))}</div>
                       <div class="absolute bottom-3 left-3.5 right-3.5 flex items-end justify-between text-white">
                         <div class="text-xs font-medium flex items-center gap-1.5 drop-shadow">
                           <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
@@ -1570,6 +2187,21 @@
                       <i data-lucide="building-2" class="w-4 h-4 text-slate-700"></i>
                       Group Quote
                     </button>
+                    <button type="button" id="openTripQuizBtn"
+                      class="p-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-xs font-bold flex flex-col items-center gap-1 transition-colors">
+                      <i data-lucide="compass" class="w-4 h-4 text-emerald-600"></i>
+                      Trip Finder Quiz
+                    </button>
+                    <button type="button" id="openForexBtn"
+                      class="p-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-xs font-bold flex flex-col items-center gap-1 transition-colors">
+                      <i data-lucide="arrow-left-right" class="w-4 h-4 text-sky-600"></i>
+                      Forex Converter
+                    </button>
+                    <button type="button" id="openPhotoContestBtn"
+                      class="col-span-2 p-2.5 rounded-xl bg-gradient-to-r from-pink-50 to-amber-50 hover:opacity-95 border border-pink-200 text-slate-900 text-xs font-bold flex items-center justify-center gap-1.5 transition-opacity">
+                      <i data-lucide="trophy" class="w-4 h-4 text-pink-600"></i>
+                      Monthly Photo Contest &amp; Leaderboard
+                    </button>
                   </div>
                 </section>
                 <section id="destPollSlot" class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5"></section>
@@ -1633,6 +2265,13 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
           });
         });
+        root.querySelectorAll('[data-compare-trip]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleCompareTrip(btn.getAttribute('data-compare-trip'));
+          });
+        });
+
         root.querySelectorAll('[data-share-trip]').forEach(el => {
           el.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -1651,6 +2290,13 @@
         renderPartnerBookingWidget();
         renderLongWeekendsWidget();
         renderSocialCommunityWidget();
+        const quizBtn = document.getElementById('openTripQuizBtn');
+        if (quizBtn) quizBtn.addEventListener('click', openTripQuizModal);
+        const fxBtn = document.getElementById('openForexBtn');
+        if (fxBtn) fxBtn.addEventListener('click', () => openForexModal('THB'));
+        const pcBtn = document.getElementById('openPhotoContestBtn');
+        if (pcBtn) pcBtn.addEventListener('click', openPhotoContestModal);
+        updateCompareBar();
         const gvBtn = document.getElementById('openGiftVoucherBtn');
         if (gvBtn) gvBtn.addEventListener('click', openGiftVoucherModal);
         const esBtn = document.getElementById('openExpenseSplitterBtn');
@@ -1816,9 +2462,29 @@
                   <a href="https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(trip.pickupPoint)}&destination=${encodeURIComponent(trip.title + ' Karnataka')}"
                     target="_blank" rel="noopener noreferrer"
                     class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0">
-                    <i data-lucide="navigation" class="w-3.5 h-3.5"></i>Open in Google Maps
+                    <i data-lucide="navigation" class="w-3.5 h-3.5"></i>Google Maps
                   </a>
                 </section>
+
+                <!-- Calendar Invite, Countdown & Interactive Route Map -->
+                <section class="space-y-2.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                      <i data-lucide="map-pinned" class="w-4 h-4 text-brand-600"></i>
+                      Interactive Route Map
+                    </h3>
+                    <div class="flex items-center gap-2">
+                      <span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold" data-countdown-dates="${escapeHtml(trip.dates)}">${escapeHtml(formatDepartureCountdown(trip.dates))}</span>
+                      <button type="button" id="detailDownloadIcsBtn"
+                        class="px-3 py-1 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-[11px] font-bold inline-flex items-center gap-1">
+                        <i data-lucide="calendar-plus" class="w-3.5 h-3.5 text-brand-600"></i>Add to Calendar
+                      </button>
+                    </div>
+                  </div>
+                  <div id="tripLeafletMap" class="h-56 w-full rounded-2xl border border-slate-200 overflow-hidden bg-slate-100 z-0"></div>
+                </section>
+
+                ${trip.category === 'International' ? buildInternationalVisaForexHtml(trip) : ''}
 
                 <!-- Trip Photo Dump & Memory Wall -->
                 <section class="space-y-2.5">
@@ -2067,6 +2733,10 @@
             });
           });
         }
+        const icsDetailBtn = document.getElementById('detailDownloadIcsBtn');
+        if (icsDetailBtn) icsDetailBtn.addEventListener('click', () => downloadTripIcs(trip));
+        initTripLeafletMap(trip);
+        if (trip.category === 'International') wireInternationalVisaForex(trip);
       }
 
       // ============================================================
@@ -2879,6 +3549,10 @@
                     class="sm:col-span-2 w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors">
                     <i data-lucide="file-text" class="w-4 h-4"></i>View / Print GST Tax Invoice
                   </button>
+                  <button type="button" id="receiptDownloadIcsBtn"
+                    class="w-full py-3 rounded-xl border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-800 text-sm font-bold flex items-center justify-center gap-2 transition-colors">
+                    <i data-lucide="calendar-plus" class="w-4 h-4"></i>Add Departure to Calendar (.ics)
+                  </button>
                   <button type="button" id="receiptHomeBtn"
                     class="w-full py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
                     <i data-lucide="compass" class="w-4 h-4"></i>Back to Trips
@@ -2886,7 +3560,7 @@
                 </div>
 
                 <p class="text-[11px] text-center text-slate-500">
-                  Tip: Switch to <strong>Admin Panel</strong> in the top bar to test approving this booking and watch the status update live!
+                  Tip: Save your Booking ID (<strong>${escapeHtml(booking.id)}</strong>) to check confirmation status or show your boarding pass anytime.
                 </p>
               </div>
             </div>
@@ -2899,6 +3573,11 @@
           state.customerView = 'status';
           render();
           window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        const recIcsBtn = document.getElementById('receiptDownloadIcsBtn');
+        if (recIcsBtn) recIcsBtn.addEventListener('click', () => {
+          const trip = getTripById(booking.tripId) || { title: booking.tripTitle, dates: booking.tripDates, pickupPoint: 'Bengaluru Pickup' };
+          downloadTripIcs(trip, booking.id);
         });
         document.getElementById('receiptHomeBtn').addEventListener('click', () => {
           state.customerView = 'gallery';
@@ -4204,6 +4883,11 @@
                     placeholder="Search ID, name, UTR..."
                     class="w-full sm:w-56 pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
                 </div>
+                <button type="button" id="printManifestBtn"
+                  class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shrink-0">
+                  <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                  Print Manifest
+                </button>
                 <button type="button" id="exportCsvBtn"
                   class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shrink-0">
                   <i data-lucide="download" class="w-3.5 h-3.5"></i>
@@ -4336,6 +5020,8 @@
           }
         });
 
+        const pmBtn = document.getElementById('printManifestBtn');
+        if (pmBtn) pmBtn.addEventListener('click', openRoomingManifestModal);
         document.getElementById('exportCsvBtn').addEventListener('click', exportConfirmedCsv);
 
         const emptyCustomerBtn = document.getElementById('emptyGoCustomerBtn');
@@ -4851,8 +5537,13 @@
                 </div>
               `).join('')}
             </div>
+
+            <!-- Vendor Payout & Driver Settlement Tracker -->
+            <div id="vendorPayoutTracker" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4"></div>
           </div>
         `;
+
+        renderVendorPayoutTracker();
 
         document.getElementById('toggleDynPricing').addEventListener('change', (e) => {
           state.dynamicPricingEnabled = e.target.checked;
