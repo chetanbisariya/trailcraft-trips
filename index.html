@@ -176,7 +176,8 @@
 
   <!-- Minimal Footer -->
   <footer class="border-t border-slate-200/80 bg-white mt-auto">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+    <div id="footerSocialBar" class="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-3 border-b border-slate-100"></div>
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
       <div class="flex items-center gap-1.5">
         <i data-lucide="shield" class="w-3.5 h-3.5 text-brand-600"></i>
         <span>Demo Mode — Data persists locally in your browser via <code class="font-mono text-slate-600">localStorage</code>.</span>
@@ -310,6 +311,7 @@
         album: 'trailcraft_album_v1',
         prefs: 'trailcraft_ui_prefs_v1',
         wallet: 'trailcraft_wallet_v1',
+        subscribers: 'trailcraft_subscribers_v1',
         tripCosts: 'trailcraft_trip_costs_v1',
         ambassadors: 'trailcraft_ambassadors_v1',
         npsScores: 'trailcraft_nps_v1',
@@ -387,6 +389,18 @@
         upiId: 'trailcraft.trips@okaxis',
         paymentNote: 'Please verify the exact total amount before paying. Copy the 12-digit UTR/Reference number from your UPI app receipt and submit it below to confirm your seats.',
         adminAccessKey: 'tc-admin-2027',
+        socials: {
+          instagram: 'https://instagram.com/trailcrafttrips',
+          instagramHandle: '@trailcrafttrips',
+          youtube: 'https://youtube.com/@TrailCraftTrips',
+          twitter: 'https://x.com/trailcrafttrips',
+          whatsappChannel: 'https://whatsapp.com/channel/trailcrafttrips',
+          telegram: 'https://t.me/trailcrafttrips',
+          facebook: 'https://facebook.com/trailcrafttrips',
+          linkedin: 'https://linkedin.com/company/trailcrafttrips',
+          email: 'hello@trailcrafttrips.in',
+          hashtag: '#TrailCraftTrips',
+        },
       };
 
       const DEFAULT_TRIPS = [
@@ -676,6 +690,7 @@
         settings: safeReadStorage(STORAGE_KEYS.settings, { ...DEFAULT_SETTINGS }),
         trips: safeReadStorage(STORAGE_KEYS.trips, DEFAULT_TRIPS.map(t => ({ ...t }))),
         bookings: safeReadStorage(STORAGE_KEYS.bookings, []),
+        subscribers: safeReadStorage(STORAGE_KEYS.subscribers, []),
         selectedTripId: null,
         checkoutDraft: null, // Holds in-progress checkout before UTR submission
         lastBookingId: null,
@@ -740,6 +755,7 @@
         safeWriteStorage(STORAGE_KEYS.album, state.album);
         safeWriteStorage(STORAGE_KEYS.prefs, state.uiPrefs);
         safeWriteStorage(STORAGE_KEYS.wallet, state.wallet);
+        safeWriteStorage(STORAGE_KEYS.subscribers, state.subscribers);
         safeWriteStorage(STORAGE_KEYS.tripCosts, state.tripCosts);
         safeWriteStorage(STORAGE_KEYS.ambassadors, state.ambassadors);
         safeWriteStorage(STORAGE_KEYS.npsScores, state.npsScores);
@@ -1251,21 +1267,50 @@
               class="w-full mb-2.5 py-2.5 px-4 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:opacity-95 text-white text-sm font-bold flex items-center justify-center gap-2 transition-opacity">
               <i data-lucide="image-down" class="w-4 h-4"></i>Download 1080×1920 Story Card (PNG)
             </button>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-2.5">
               <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer"
                  class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
-                <i data-lucide="message-circle" class="w-4 h-4"></i>Share on WhatsApp
+                <i data-lucide="message-circle" class="w-4 h-4"></i>WhatsApp
               </a>
-              <button type="button" id="shareCopyTextBtn"
-                      class="w-full py-2.5 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
-                <i data-lucide="file-text" class="w-4 h-4"></i>Copy Invite Text
+              <button type="button" id="shareCopyIgBtn"
+                      class="w-full py-2.5 px-4 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
+                <i data-lucide="instagram" class="w-4 h-4"></i>Copy IG Caption
               </button>
             </div>
+            <div class="grid grid-cols-3 gap-2 mb-2.5">
+              <a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(trip.title + ' — ' + trip.dates + ' (' + formatINR(trip.price) + ') ' + (getSocials().hashtag || '#TrailCraftTrips'))}&url=${encodeURIComponent(link)}" target="_blank" rel="noopener noreferrer"
+                 class="py-2 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5">
+                <i data-lucide="twitter" class="w-3.5 h-3.5"></i>X / Post
+              </a>
+              <a href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}" target="_blank" rel="noopener noreferrer"
+                 class="py-2 px-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5">
+                <i data-lucide="facebook" class="w-3.5 h-3.5"></i>Facebook
+              </a>
+              <a href="https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(trip.title + ' — ' + trip.dates + ' (' + formatINR(trip.price) + ')')}" target="_blank" rel="noopener noreferrer"
+                 class="py-2 px-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5">
+                <i data-lucide="send" class="w-3.5 h-3.5"></i>Telegram
+              </a>
+            </div>
+            <button type="button" id="shareCopyTextBtn"
+                    class="w-full py-2 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center justify-center gap-2 transition-colors">
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i>Copy Full Invite Text
+            </button>
           </div>
         `, 'max-w-md');
 
+        const s = getSocials();
+        const igCaption = [
+          `✨ Next adventure unlocked: ${trip.title}!`,
+          `📅 ${trip.dates} | 💰 ${formatINR(trip.price)}/person`,
+          `📍 Pickup: ${trip.pickupPoint}`,
+          `Tag your travel buddy below 👇 & book via link in bio!`,
+          ``,
+          `${s.hashtag || '#TrailCraftTrips'} ${s.instagramHandle || '@trailcrafttrips'} #WeekendGetaway #TravelIndia #GroupTrips`
+        ].join('\n');
+
         document.getElementById('shareCopyLinkBtn').addEventListener('click', () => copyText(link, 'Shareable link copied!'));
         document.getElementById('shareCopyTextBtn').addEventListener('click', () => copyText(message, 'Formatted invite copied!'));
+        document.getElementById('shareCopyIgBtn').addEventListener('click', () => copyText(igCaption, 'Instagram caption + hashtags copied!'));
         document.getElementById('downloadStoryCardBtn').addEventListener('click', () => exportStoryCardPng(trip));
       }
 
@@ -1274,6 +1319,7 @@
       // ============================================================
       function render() {
         updateHeader();
+        renderFooterSocials();
         const root = document.getElementById('appRoot');
         if (state.mode === 'customer') {
           if (state.customerView === 'detail') renderTripDetail(root);
@@ -1498,6 +1544,7 @@
                 <section id="weatherWidgetSlot" class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5"></section>
                 <section id="partnerBookingSlot" class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5"></section>
                 <section id="longWeekendsSlot" class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5"></section>
+                <section id="socialCommunitySlot" class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5"></section>
                 <section class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5 space-y-2.5">
                   <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
                     <i data-lucide="sparkles" class="w-4 h-4 text-brand-600"></i>
@@ -1604,6 +1651,7 @@
 
         renderPartnerBookingWidget();
         renderLongWeekendsWidget();
+        renderSocialCommunityWidget();
         const gvBtn = document.getElementById('openGiftVoucherBtn');
         if (gvBtn) gvBtn.addEventListener('click', openGiftVoucherModal);
         const esBtn = document.getElementById('openExpenseSplitterBtn');
@@ -3428,6 +3476,130 @@
       // ============================================================
       // SIDEBAR: 2027 LONG-WEEKEND & FESTIVAL CALENDAR
       // ============================================================
+      function getSocials() {
+        return { ...(DEFAULT_SETTINGS.socials || {}), ...(state.settings?.socials || {}) };
+      }
+
+      function buildSocialPlatformList() {
+        const s = getSocials();
+        const items = [
+          { key: 'instagram', label: 'Instagram', icon: 'instagram', url: s.instagram, cls: 'bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white hover:opacity-90' },
+          { key: 'youtube', label: 'YouTube', icon: 'youtube', url: s.youtube, cls: 'bg-red-600 hover:bg-red-700 text-white' },
+          { key: 'whatsappChannel', label: 'WhatsApp', icon: 'message-circle', url: s.whatsappChannel, cls: 'bg-emerald-600 hover:bg-emerald-700 text-white' },
+          { key: 'telegram', label: 'Telegram', icon: 'send', url: s.telegram, cls: 'bg-sky-500 hover:bg-sky-600 text-white' },
+          { key: 'twitter', label: 'X / Twitter', icon: 'twitter', url: s.twitter, cls: 'bg-slate-900 hover:bg-slate-800 text-white' },
+          { key: 'facebook', label: 'Facebook', icon: 'facebook', url: s.facebook, cls: 'bg-blue-600 hover:bg-blue-700 text-white' },
+          { key: 'linkedin', label: 'LinkedIn', icon: 'linkedin', url: s.linkedin, cls: 'bg-[#0a66c2] hover:opacity-90 text-white' },
+        ];
+        return items.filter(i => i.url && String(i.url).trim());
+      }
+
+      function renderFooterSocials() {
+        const bar = document.getElementById('footerSocialBar');
+        if (!bar) return;
+        const s = getSocials();
+        const platforms = buildSocialPlatformList();
+        const handleText = s.instagramHandle || '@trailcrafttrips';
+        const hashtag = s.hashtag || '#TrailCraftTrips';
+        bar.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold text-slate-700 mr-1">Follow ${escapeHtml(state.settings.companyName || 'TrailCraft Trips')}</span>
+              ${platforms.map(p => `
+                <a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(p.label)}"
+                   class="w-8 h-8 rounded-lg flex items-center justify-center transition-all shadow-xs ${p.cls}">
+                  <i data-lucide="${p.icon}" class="w-4 h-4"></i>
+                </a>
+              `).join('')}
+              ${s.email ? `
+                <a href="mailto:${escapeHtml(s.email)}" title="Email Us"
+                   class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors">
+                  <i data-lucide="mail" class="w-3.5 h-3.5"></i>${escapeHtml(s.email)}
+                </a>
+              ` : ''}
+            </div>
+            <div class="flex items-center gap-2 text-[11px] text-slate-500">
+              <span class="font-semibold text-slate-700">${escapeHtml(handleText)}</span>
+              <span>•</span>
+              <button type="button" id="footerCopyHashtagBtn" class="px-2 py-0.5 rounded-md bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold transition-colors">
+                ${escapeHtml(hashtag)}
+              </button>
+            </div>
+          </div>
+        `;
+        const hBtn = document.getElementById('footerCopyHashtagBtn');
+        if (hBtn) hBtn.addEventListener('click', () => copyText(hashtag, `Copied ${hashtag}! Tag us on your trip photos.`));
+      }
+
+      function renderSocialCommunityWidget() {
+        const slot = document.getElementById('socialCommunitySlot');
+        if (!slot) return;
+        const s = getSocials();
+        const platforms = buildSocialPlatformList();
+        const handleText = s.instagramHandle || '@trailcrafttrips';
+        const hashtag = s.hashtag || '#TrailCraftTrips';
+        slot.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center shrink-0">
+                  <i data-lucide="users" class="w-4 h-4"></i>
+                </span>
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900 leading-tight">Follow &amp; Community</h3>
+                  <p class="text-[11px] text-slate-500">${escapeHtml(handleText)} • Tag us to get featured</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2">
+              ${platforms.slice(0, 7).map(p => `
+                <a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(p.label)}"
+                   class="py-2 px-1 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] font-bold transition-all shadow-xs ${p.cls}">
+                  <i data-lucide="${p.icon}" class="w-3.5 h-3.5"></i>
+                  <span class="truncate max-w-full">${escapeHtml(p.label.split(' ')[0])}</span>
+                </a>
+              `).join('')}
+              <button type="button" id="sidebarCopyHashtagBtn" title="Copy Hashtag"
+                class="py-2 px-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex flex-col items-center justify-center gap-1 text-[10px] font-bold transition-colors">
+                <i data-lucide="hash" class="w-3.5 h-3.5"></i>
+                <span>Tag</span>
+              </button>
+            </div>
+
+            <div class="pt-2.5 border-t border-slate-100 space-y-2">
+              <div class="text-[11px] font-bold text-slate-700">Get Early-Bird Trip Drop Alerts</div>
+              <form id="socialSubscribeForm" class="flex gap-1.5">
+                <input id="socialSubInput" type="text" required placeholder="Email or WhatsApp no."
+                  class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+                <button type="submit" class="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shrink-0">
+                  Join
+                </button>
+              </form>
+              <p class="text-[10px] text-slate-400">Zero spam — new weekend batches &amp; ${escapeHtml(hashtag)} giveaways.</p>
+            </div>
+          </div>
+        `;
+        const hBtn = document.getElementById('sidebarCopyHashtagBtn');
+        if (hBtn) hBtn.addEventListener('click', () => copyText(`${hashtag} ${handleText}`, `Copied "${hashtag} ${handleText}"!`));
+        const form = document.getElementById('socialSubscribeForm');
+        if (form) form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const val = document.getElementById('socialSubInput').value.trim();
+          if (!val) return;
+          if (!Array.isArray(state.subscribers)) state.subscribers = [];
+          if (state.subscribers.some(x => x.contact.toLowerCase() === val.toLowerCase())) {
+            showToast('You are already subscribed to trip drops!', 'info');
+            return;
+          }
+          state.subscribers.unshift({ contact: val, joinedAt: new Date().toISOString() });
+          persistAll();
+          document.getElementById('socialSubInput').value = '';
+          showToast('Joined! You will get early-bird trip drop alerts.', 'success');
+        });
+        refreshIcons();
+      }
+
       function renderLongWeekendsWidget() {
         const slot = document.getElementById('longWeekendsSlot');
         if (!slot) return;
@@ -4858,6 +5030,72 @@
             </button>
           </form>
 
+          <!-- Social Handles & Community Editor -->
+          <form id="adminSocialsForm" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4 max-w-2xl mt-5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                  <i data-lucide="share-2" class="w-4 h-4 text-pink-600"></i>
+                  Social Handles &amp; Community Links
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">Updates the public footer, sidebar Follow card, and trip share captions immediately.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-brand-50 text-brand-700 text-[11px] font-bold shrink-0">
+                ${(state.subscribers || []).length} subscribers
+              </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Instagram Handle</label>
+                <input id="socIgHandle" type="text" value="${escapeHtml(getSocials().instagramHandle || '')}" placeholder="@trailcrafttrips" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Brand Hashtag</label>
+                <input id="socHashtag" type="text" value="${escapeHtml(getSocials().hashtag || '')}" placeholder="#TrailCraftTrips" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Instagram URL</label>
+                <input id="socIgUrl" type="url" value="${escapeHtml(getSocials().instagram || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">YouTube URL</label>
+                <input id="socYtUrl" type="url" value="${escapeHtml(getSocials().youtube || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">WhatsApp Channel URL</label>
+                <input id="socWaUrl" type="url" value="${escapeHtml(getSocials().whatsappChannel || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Telegram Channel URL</label>
+                <input id="socTgUrl" type="url" value="${escapeHtml(getSocials().telegram || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">X / Twitter URL</label>
+                <input id="socXUrl" type="url" value="${escapeHtml(getSocials().twitter || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Facebook URL</label>
+                <input id="socFbUrl" type="url" value="${escapeHtml(getSocials().facebook || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">LinkedIn URL</label>
+                <input id="socLiUrl" type="url" value="${escapeHtml(getSocials().linkedin || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Public Contact Email</label>
+                <input id="socEmail" type="email" value="${escapeHtml(getSocials().email || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                <i data-lucide="save" class="w-3.5 h-3.5"></i>Save Social Handles
+              </button>
+              <button type="button" id="copySubscribersBtn" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>Copy Subscribers (${(state.subscribers || []).length})
+              </button>
+            </div>
+          </form>
+
           <!-- Private Admin Access Link Manager -->
           <div class="bg-white rounded-2xl border border-brand-200 shadow-sm p-5 sm:p-6 space-y-3 max-w-2xl mt-5">
             <div class="flex items-start justify-between gap-2">
@@ -4952,6 +5190,33 @@
           persistAll();
           updateHeader();
           showToast('UPI settings saved! Checkout QR updated.', 'success');
+        });
+
+        const socForm = document.getElementById('adminSocialsForm');
+        if (socForm) socForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          state.settings.socials = {
+            instagramHandle: document.getElementById('socIgHandle').value.trim(),
+            hashtag: document.getElementById('socHashtag').value.trim(),
+            instagram: document.getElementById('socIgUrl').value.trim(),
+            youtube: document.getElementById('socYtUrl').value.trim(),
+            whatsappChannel: document.getElementById('socWaUrl').value.trim(),
+            telegram: document.getElementById('socTgUrl').value.trim(),
+            twitter: document.getElementById('socXUrl').value.trim(),
+            facebook: document.getElementById('socFbUrl').value.trim(),
+            linkedin: document.getElementById('socLiUrl').value.trim(),
+            email: document.getElementById('socEmail').value.trim(),
+          };
+          persistAll();
+          renderFooterSocials();
+          refreshIcons();
+          showToast('Social handles updated everywhere!', 'success');
+        });
+        const copySubBtn = document.getElementById('copySubscribersBtn');
+        if (copySubBtn) copySubBtn.addEventListener('click', () => {
+          const list = (state.subscribers || []).map(x => x.contact).join('\n');
+          if (!list) { showToast('No subscribers yet.', 'info'); return; }
+          copyText(list, `Copied ${state.subscribers.length} subscriber(s)!`);
         });
 
         const copyAdminLinkBtn = document.getElementById('copyAdminLinkBtn');
