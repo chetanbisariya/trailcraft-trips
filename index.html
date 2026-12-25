@@ -31,6 +31,7 @@
   <meta name="twitter:site" content="@tasyatrips" />
   <meta name="twitter:title" content="Tasya Trips — Take the trip. We'll hold the map." />
   <meta name="twitter:description" content="Book curated India weekend getaways and international trips with instant UPI checkout and boarding passes." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23b91c1c'/%3E%3Cstop offset='100%25' stop-color='%23f97316'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath fill='%23fff' transform='translate(14,14) scale(1.5)' d='M12 1.8l1.65 4.45 2.4-.9-1.05 3.65 3.6-.85-.7 2.25 3.1 1.45-2.95 1.8.8 2.15-4.35-.35.35 3.3-2.1-.6V22h-1.5v-3.85l-2.1.6.35-3.3-4.35.35.8-2.15-2.95-1.8 3.1-1.45-.7-2.25 3.6.85-1.05-3.65 2.4.9L12 1.8z'/%3E%3C/svg%3E" />
   <link rel="manifest" href='data:application/manifest+json,{"name":"Tasya Trips","short_name":"Tasya","display":"standalone","background_color":"%23fffaf5","theme_color":"%23c2410c"}' />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -145,7 +146,7 @@
       <!-- Brand Logo -->
       <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 text-left group focus:outline-none min-w-0">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-red-700 via-orange-600 to-amber-500 text-white flex items-center justify-center shadow-sm group-hover:from-red-800 group-hover:to-orange-600 transition-all shrink-0">
-          <i data-lucide="compass" class="w-5 h-5"></i>
+          <svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor" aria-hidden="true"><path d="M12 1.8l1.65 4.45 2.4-.9-1.05 3.65 3.6-.85-.7 2.25 3.1 1.45-2.95 1.8.8 2.15-4.35-.35.35 3.3-2.1-.6V22h-1.5v-3.85l-2.1.6.35-3.3-4.35.35.8-2.15-2.95-1.8 3.1-1.45-.7-2.25 3.6.85-1.05-3.65 2.4.9L12 1.8z"/></svg>
         </div>
         <div class="min-w-0">
           <div id="navCompanyName" class="text-sm sm:text-base font-bold text-slate-900 leading-tight truncate">Tasya Trips</div>
@@ -764,6 +765,9 @@
         ]),
         wishlist: safeReadStorage(STORAGE_KEYS.wishlist, []),
         wishlistOnly: false,
+        vibeFilter: 'All Vibes',
+        galleryViewMode: 'grid', // 'grid' | 'calendar'
+        showSocialProof: true,
         abandonedCheckout: safeReadStorage(STORAGE_KEYS.abandoned, null),
         partnerClicks: safeReadStorage(STORAGE_KEYS.partnerClicks, {}),
         fleetUpdates: safeReadStorage(STORAGE_KEYS.fleetUpdates, [
@@ -1304,7 +1308,193 @@
         refreshIcons();
       }
 
-      function toggleWishlistTrip(tripId) {
+      function getTripVibes(trip) {
+        const id = (trip.id || '').toLowerCase();
+        const t = (trip.title || '').toLowerCase();
+        const vibes = ['Solo-Friendly'];
+        if (id.includes('gf') || t.includes('holi') || t.includes('weekend') || t.includes('escape')) vibes.push('Long Weekend');
+        if (t.includes('trek') || id.includes('chikmagalur') || id.includes('gokarna') || id.includes('sakleshpur')) vibes.push('Beginner Trek');
+        if (id.includes('coorg') || id.includes('ooty') || id.includes('munnar') || id.includes('pondicherry') || id.includes('bali') || id.includes('varkala')) vibes.push('Couples');
+        if (id.includes('coorg') || id.includes('wayanad') || id.includes('pondicherry') || id.includes('hampi') || id.includes('thailand')) vibes.push('Women-Only');
+        return vibes;
+      }
+
+      const PAST_ESCAPES = [
+        { title: 'Coorg Coffee Mist Batch #18', date: 'Nov 2026', guests: 19, rating: '4.9', quote: 'Seamless pickup, unreal sunrise viewpoint, and instant lifelong friends!' },
+        { title: 'Gokarna Beach Trek Batch #14', date: 'Oct 2026', guests: 24, rating: '4.8', quote: 'Cliff trail + sunset shack dinner was pure weekend magic.' },
+        { title: 'Bali Island Escape Batch #06', date: 'Sep 2026', guests: 14, rating: '5.0', quote: 'Visa checklist and local captain made our first international group trip effortless.' },
+      ];
+
+      function openLightboxModal(tripId, startIdx = 0) {
+        const trip = getTripById(tripId);
+        if (!trip) return;
+        const slides = [
+          { src: resolveCoverUrl(trip.coverUrl), caption: `${trip.title} — Cover Highlight` },
+          { src: resolveCoverUrl(trip.coverUrl), caption: `Pickup: ${trip.pickupPoint} • ${trip.dates}` },
+          { src: resolveCoverUrl(trip.coverUrl), caption: `From ${formatINR(trip.price)}/solo • Squad discounts available` },
+        ];
+        let idx = startIdx % slides.length;
+        openModal(`
+          <div class="bg-stone-950 text-white rounded-3xl overflow-hidden">
+            <div class="relative aspect-video bg-stone-900">
+              <img id="lbImg" src="${escapeHtml(slides[idx].src)}" alt="${escapeHtml(trip.title)}" class="w-full h-full object-cover" />
+              <button type="button" data-action="close-modal" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+              <button type="button" id="lbPrev" class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+              <button type="button" id="lbNext" class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
+            </div>
+            <div class="px-5 py-3.5 flex items-center justify-between gap-3 text-xs">
+              <span id="lbCap" class="font-semibold text-stone-100">${escapeHtml(slides[idx].caption)}</span>
+              <span id="lbCount" class="text-orange-300 font-bold shrink-0">${idx + 1} / ${slides.length}</span>
+            </div>
+          </div>
+        `, 'max-w-2xl');
+        const upd = () => {
+          document.getElementById('lbImg').src = slides[idx].src;
+          document.getElementById('lbCap').textContent = slides[idx].caption;
+          document.getElementById('lbCount').textContent = `${idx + 1} / ${slides.length}`;
+        };
+        document.getElementById('lbPrev').onclick = () => { idx = (idx - 1 + slides.length) % slides.length; upd(); };
+        document.getElementById('lbNext').onclick = () => { idx = (idx + 1) % slides.length; upd(); };
+        refreshIcons();
+      }
+
+      function openRoomMatcherModal() {
+        const active = state.bookings.filter(b => b.status === 'Confirmed' || b.status === 'Pending');
+        const byTrip = {};
+        active.forEach(b => { (byTrip[b.tripTitle] = byTrip[b.tripTitle] || []).push(b); });
+        const groupsHtml = Object.keys(byTrip).length === 0
+          ? '<p class="text-xs text-slate-400 text-center py-6">No active bookings to pair yet.</p>'
+          : Object.entries(byTrip).map(([title, list]) => {
+              const sorted = [...list].sort((a, b) => (a.roomPref || '').localeCompare(b.roomPref || ''));
+              const pairs = [];
+              for (let i = 0; i < sorted.length; i += 2) {
+                pairs.push(sorted.slice(i, i + 2));
+              }
+              return `<div class="space-y-2">
+                <div class="text-xs font-extrabold text-brand-700">${escapeHtml(title)}</div>
+                ${pairs.map((p, idx) => `
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                    <span class="font-bold text-slate-800">Room ${idx + 1} (${escapeHtml(p[0].roomPref || 'Twin')})</span>
+                    <span class="text-slate-600">${p.map(x => `${escapeHtml(x.customerName)} (${x.seats})`).join(' + ')}</span>
+                  </div>
+                `).join('')}
+              </div>`;
+            }).join('');
+        openModal(`
+          <div class="p-5 sm:p-6 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">Smart Room-Share Matcher</h3>
+                <p class="text-xs text-slate-500">Auto-paired by trip batch &amp; room preference.</p>
+              </div>
+              <button type="button" data-action="close-modal" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="space-y-4 max-h-96 overflow-y-auto">${groupsHtml}</div>
+          </div>
+        `, 'max-w-lg');
+        refreshIcons();
+      }
+
+      function openDietarySheetModal() {
+        const active = state.bookings.filter(b => b.status === 'Confirmed' || b.status === 'Pending');
+        const counts = { Veg: 0, 'Non-Veg': 0, Jain: 0, Vegan: 0, Standard: 0 };
+        active.forEach(b => {
+          const m = b.mealPref || 'Standard';
+          counts[m] = (counts[m] || 0) + Number(b.seats || 1);
+        });
+        const notes = active.filter(b => b.medicalNote || b.emergencyContact);
+        openModal(`
+          <div class="p-5 sm:p-6 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">Dietary &amp; Medical Alert Sheet</h3>
+                <p class="text-xs text-slate-500">Kitchen &amp; Captain summary across ${active.length} active booking(s).</p>
+              </div>
+              <button type="button" data-action="close-modal" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs">
+              ${Object.entries(counts).map(([k, v]) => `
+                <div class="p-2.5 rounded-xl bg-brand-50 border border-brand-200">
+                  <div class="text-lg font-extrabold text-brand-700">${v}</div>
+                  <div class="text-[11px] font-semibold text-slate-600">${escapeHtml(k)}</div>
+                </div>
+              `).join('')}
+            </div>
+            <div class="space-y-2 max-h-60 overflow-y-auto text-xs">
+              <div class="font-bold text-slate-700">Emergency &amp; Health Notes (${notes.length})</div>
+              ${notes.length === 0 ? '<p class="text-slate-400">No medical or allergy notes recorded.</p>' : notes.map(b => `
+                <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+                  <strong>${escapeHtml(b.customerName)}</strong> (${escapeHtml(b.tripTitle)}): ${escapeHtml(b.medicalNote || 'No medical note')} • ICE: ${escapeHtml(b.emergencyContact || '—')}
+                </div>
+              `).join('')}
+            </div>
+            <button type="button" onclick="window.print()" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold">Print Alert Sheet</button>
+          </div>
+        `, 'max-w-lg');
+        refreshIcons();
+      }
+
+      function openLuggageTagsModal() {
+        const active = state.bookings.filter(b => b.status === 'Confirmed' || b.status === 'Pending');
+        openModal(`
+          <div class="p-5 sm:p-6 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">Printable Luggage Tags &amp; Seat Labels</h3>
+                <p class="text-xs text-slate-500">Cut along borders for Tempo Traveller boarding &amp; bags.</p>
+              </div>
+              <button type="button" data-action="close-modal" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-96 overflow-y-auto">
+              ${active.length === 0 ? '<p class="col-span-2 text-xs text-slate-400 text-center py-6">No active bookings yet.</p>' : active.map(b => `
+                <div class="p-3.5 rounded-xl border-2 border-dashed border-brand-300 bg-brand-50/40 text-xs space-y-1">
+                  <div class="flex items-center justify-between"><span class="font-extrabold text-brand-700">TASYA TRIPS</span><span class="font-mono font-bold text-slate-600">${escapeHtml(b.id)}</span></div>
+                  <div class="text-sm font-extrabold text-slate-900">${escapeHtml(b.customerName)}</div>
+                  <div class="text-slate-600">${escapeHtml(b.tripTitle)} • ${b.seats} seat(s)</div>
+                  <div class="text-[11px] font-semibold text-slate-700">Seat: ${escapeHtml(b.seatPref || 'Any')} • Ph: ${escapeHtml(b.phone)}</div>
+                </div>
+              `).join('')}
+            </div>
+            <button type="button" onclick="window.print()" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold">Print Tags Sheet</button>
+          </div>
+        `, 'max-w-2xl');
+        refreshIcons();
+      }
+
+      const SOCIAL_PROOF_SAMPLES = [
+        'Ananya booked 2 seats for Coorg Weekend Getaway • 12m ago',
+        'Karthik & crew booked 4 seats for Gokarna Beach Trek • 28m ago',
+        'Meera saved Bali Island Escape to her Wishlist • 41m ago',
+        'Vikram used TASYA250 on Chikmagalur Trek • 1h ago',
+      ];
+
+      function initSocialProofTicker() {
+        if (document.getElementById('socialProofToast')) return;
+        const el = document.createElement('div');
+        el.id = 'socialProofToast';
+        el.className = 'fixed bottom-4 left-4 z-30 max-w-xs hidden';
+        el.innerHTML = `<div class="bg-white/95 backdrop-blur border border-brand-200 shadow-lg rounded-2xl px-3.5 py-2.5 flex items-start gap-2.5 text-[11px] text-slate-800">
+          <span class="w-2 h-2 rounded-full bg-orange-500 mt-1.5 shrink-0 animate-pulse"></span>
+          <span id="socialProofMsg" class="leading-snug flex-1"></span>
+          <button type="button" id="socialProofClose" class="text-slate-400 hover:text-slate-700 shrink-0" aria-label="Dismiss">&times;</button>
+        </div>`;
+        document.body.appendChild(el);
+        document.getElementById('socialProofClose').onclick = () => { el.classList.add('hidden'); state.showSocialProof = false; };
+        let spIdx = 0;
+        const showNext = () => {
+          if (state.appMode !== 'customer' || !state.showSocialProof) { el.classList.add('hidden'); return; }
+          const real = (state.bookings || []).slice(0, 2).map(b => `${b.customerName.split(' ')[0]} booked ${b.seats} seat(s) for ${b.tripTitle} • Recently`);
+          const pool = [...real, ...SOCIAL_PROOF_SAMPLES];
+          document.getElementById('socialProofMsg').textContent = pool[spIdx % pool.length];
+          spIdx++;
+          el.classList.remove('hidden');
+          setTimeout(() => { el.classList.add('hidden'); }, 5500);
+        };
+        setTimeout(showNext, 4500);
+        setInterval(showNext, 18000);
+      }
+
+            function toggleWishlistTrip(tripId) {
         if (!Array.isArray(state.wishlist)) state.wishlist = [];
         const idx = state.wishlist.indexOf(tripId);
         if (idx >= 0) {
@@ -2656,9 +2846,10 @@
             t.dates.toLowerCase().includes(q);
           const cat = t.category || 'India';
           const matchRegion = state.regionFilter === 'All' || cat === state.regionFilter;
+          const matchVibe = !state.vibeFilter || state.vibeFilter === 'All Vibes' || getTripVibes(t).includes(state.vibeFilter);
           const matchPickup = state.pickupFilter === 'All Stops' ||
             t.pickupPoint.toLowerCase().includes(state.pickupFilter.toLowerCase());
-          return matchQ && matchRegion && matchPickup;
+          return matchQ && matchRegion && matchPickup && matchVibe;
         });
 
         root.innerHTML = `
@@ -2775,7 +2966,18 @@
                 ${state.gallerySearch ? `<button type="button" id="clearGallerySearchBtn" class="mt-4 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Clear Search</button>` : ''}
               </div>
             ` : `
-              ${state.abandonedCheckout && getTripById(state.abandonedCheckout.tripId) ? `
+              <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 max-w-full">
+                    ${['All Vibes', 'Solo-Friendly', 'Women-Only', 'Couples', 'Beginner Trek', 'Long Weekend'].map(v => `
+                      <button type="button" data-vibe-pill="${v}" class="h-7 px-3 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 border transition-colors ${(state.vibeFilter || 'All Vibes') === v ? 'bg-brand-600 text-white border-brand-600' : 'bg-white text-slate-600 border-slate-200 hover:border-brand-300'}">${v}</button>
+                    `).join('')}
+                  </div>
+                  <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200 shrink-0">
+                    <button type="button" id="viewGridBtn" class="h-7 px-2.5 rounded-lg text-[11px] font-bold flex items-center gap-1 ${state.galleryViewMode !== 'calendar' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}"><i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>Grid</button>
+                    <button type="button" id="viewCalBtn" class="h-7 px-2.5 rounded-lg text-[11px] font-bold flex items-center gap-1 ${state.galleryViewMode === 'calendar' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}"><i data-lucide="calendar-days" class="w-3.5 h-3.5"></i>Calendar</button>
+                  </div>
+                </div>
+                ${state.abandonedCheckout && getTripById(state.abandonedCheckout.tripId) ? `
                   <div class="mb-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div class="flex items-center gap-2 text-amber-950 font-semibold min-w-0">
                       <i data-lucide="rotate-ccw" class="w-4 h-4 text-amber-600 shrink-0"></i>
@@ -2796,7 +2998,39 @@
                     <button type="button" id="clearWishlistBtn" class="text-[11px] font-bold text-rose-700 hover:underline shrink-0">Clear</button>
                   </div>
                 ` : ''}
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                ${state.galleryViewMode === 'calendar' ? `
+              <div class="space-y-4">
+                ${(() => {
+                  const months = {};
+                  filtered.forEach(tr => {
+                    const m = (tr.dates || '').match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s*\d{0,4}/i);
+                    const key = m ? m[0].trim() : 'Upcoming';
+                    (months[key] = months[key] || []).push(tr);
+                  });
+                  return Object.entries(months).map(([mo, items]) => `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+                      <div class="text-xs font-extrabold text-brand-700 uppercase tracking-wider">${escapeHtml(mo)} (${items.length})</div>
+                      <div class="divide-y divide-slate-100">
+                        ${items.map(tr => {
+                          const left = getAvailableSeats(tr);
+                          return `<button type="button" data-open-trip="${escapeHtml(tr.id)}" class="w-full py-2.5 flex items-center justify-between gap-3 text-left hover:bg-brand-50/50 rounded-xl px-2 transition-colors">
+                            <div class="min-w-0">
+                              <div class="text-sm font-bold text-slate-900 truncate">${escapeHtml(tr.title)}</div>
+                              <div class="text-[11px] text-slate-500">${escapeHtml(tr.dates)} • ${escapeHtml(tr.pickupPoint)}</div>
+                            </div>
+                            <div class="text-right shrink-0">
+                              <div class="text-sm font-extrabold text-brand-700">${formatINR(tr.price)}</div>
+                              <div class="text-[10px] font-bold ${left > 3 ? 'text-emerald-600' : left > 0 ? 'text-orange-600' : 'text-rose-600'}">${left > 0 ? left + ' seats left' : 'Sold out'}</div>
+                            </div>
+                          </button>`;
+                        }).join('')}
+                      </div>
+                    </div>
+                  `).join('');
+                })()}
+              </div>
+              <div class="hidden">
+              ` : '<div class="grid grid-cols-1 md:grid-cols-2 gap-6">'}
                 ${filtered.map(trip => `
                   <article class="group bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-sm hover:shadow-md hover:border-brand-200 transition-all flex flex-col">
                     <!-- Cover Image -->
@@ -2877,7 +3111,25 @@
             `}
               </div>
 
-              <!-- Right Sidebar: Weather + Flights & Hotels Open Widget -->
+                <!-- Past Trips Archive & Recap Wall -->
+                <section class="mt-6 bg-white rounded-2xl border border-brand-200/80 p-4 sm:p-5 space-y-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                      <i data-lucide="award" class="w-4 h-4 text-brand-600"></i>Completed Escapes &amp; Recaps
+                    </h3>
+                    <span class="text-[11px] font-bold text-brand-700">4.9★ avg</span>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    ${PAST_ESCAPES.map(e => `
+                      <div class="p-3 rounded-xl bg-brand-50/50 border border-brand-100 space-y-1">
+                        <div class="text-xs font-extrabold text-slate-900">${escapeHtml(e.title)}</div>
+                        <div class="text-[10px] font-semibold text-brand-700">${escapeHtml(e.date)} • ${e.guests} travelers • ${e.rating}★</div>
+                        <p class="text-[11px] text-slate-600 italic">“${escapeHtml(e.quote)}”</p>
+                      </div>
+                    `).join('')}
+                  </div>
+                </section>
+                            <!-- Right Sidebar: Weather + Flights & Hotels Open Widget -->
               <aside class="lg:col-span-4 space-y-5 lg:sticky lg:top-20">
                 <section id="weatherWidgetSlot" class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5"></section>
                 <section id="partnerBookingSlot" class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5"></section>
@@ -3045,6 +3297,13 @@
         if (clrWlBtn) clrWlBtn.addEventListener('click', () => {
           state.wishlist = []; persistAll(); render();
         });
+        root.querySelectorAll('[data-vibe-pill]').forEach(btn => {
+          btn.addEventListener('click', () => { state.vibeFilter = btn.getAttribute('data-vibe-pill'); render(); });
+        });
+        const vgBtn = document.getElementById('viewGridBtn');
+        if (vgBtn) vgBtn.addEventListener('click', () => { state.galleryViewMode = 'grid'; render(); });
+        const vcBtn = document.getElementById('viewCalBtn');
+        if (vcBtn) vcBtn.addEventListener('click', () => { state.galleryViewMode = 'calendar'; render(); });
         root.querySelectorAll('[data-wishlist-trip]').forEach(btn => {
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -5779,6 +6038,15 @@
                   <i data-lucide="printer" class="w-3.5 h-3.5"></i>
                   Print Manifest
                 </button>
+                <button type="button" id="openRoomMatcherBtn" class="px-3 py-2 rounded-xl border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-800 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <i data-lucide="users" class="w-3.5 h-3.5"></i>Room Matcher
+                </button>
+                <button type="button" id="openDietarySheetBtn" class="px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <i data-lucide="utensils" class="w-3.5 h-3.5"></i>Dietary &amp; Meds
+                </button>
+                <button type="button" id="openLuggageTagsBtn" class="px-3 py-2 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <i data-lucide="tag" class="w-3.5 h-3.5"></i>Luggage Tags
+                </button>
                 <button type="button" id="exportCsvBtn"
                   class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shrink-0">
                   <i data-lucide="download" class="w-3.5 h-3.5"></i>
@@ -5886,6 +6154,12 @@
                                   class="px-2 py-1 rounded-lg border text-[10px] font-bold ${b.docWaiver ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
                                   W${b.docWaiver ? '✓' : ''}
                                 </button>
+                                ${b.paymentMode === 'deposit' && (Number(b.balanceDue) > 0) ? `
+                                  <a href="https://wa.me/${String(b.phone || '').replace(/\D/g,'').length === 10 ? '91' + String(b.phone).replace(/\D/g,'') : String(b.phone || '').replace(/\D/g,'')}?text=${encodeURIComponent(`Hi ${b.customerName}! Reminder for *${b.tripTitle}* (${b.id}): remaining balance is *₹${b.balanceDue}*. Pay via UPI: upi://pay?pa=${encodeURIComponent(state.settings.upiId)}&pn=${encodeURIComponent(state.settings.companyName)}&am=${b.balanceDue}&cu=INR`)}" target="_blank" rel="noopener noreferrer"
+                                    class="px-2 py-1 rounded-lg border border-orange-300 bg-orange-50 text-orange-800 text-[10px] font-bold hover:bg-orange-100 whitespace-nowrap">
+                                    Balance ₹${b.balanceDue}
+                                  </a>
+                                ` : ''}
                               ` : ''}
                               <a href="${escapeHtml(waHref)}" target="_blank" rel="noopener noreferrer" title="Send WhatsApp confirmation"
                                  class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold inline-flex items-center gap-1 transition-colors">
@@ -5925,6 +6199,12 @@
 
         const pmBtn = document.getElementById('printManifestBtn');
         if (pmBtn) pmBtn.addEventListener('click', openRoomingManifestModal);
+        const rmBtn = document.getElementById('openRoomMatcherBtn');
+        if (rmBtn) rmBtn.addEventListener('click', openRoomMatcherModal);
+        const dsBtn = document.getElementById('openDietarySheetBtn');
+        if (dsBtn) dsBtn.addEventListener('click', openDietarySheetModal);
+        const ltBtn = document.getElementById('openLuggageTagsBtn');
+        if (ltBtn) ltBtn.addEventListener('click', openLuggageTagsModal);
         document.getElementById('exportCsvBtn').addEventListener('click', exportConfirmedCsv);
 
         const emptyCustomerBtn = document.getElementById('emptyGoCustomerBtn');
@@ -8036,6 +8316,7 @@
       // Initial Boot
       handleHashRoute();
       render();
+      initSocialProofTicker();
       fetchWeather(state.weatherCity);
     })();
   </script>
