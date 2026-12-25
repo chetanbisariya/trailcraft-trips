@@ -768,6 +768,8 @@
         wishlistOnly: false,
         vibeFilter: 'All Vibes',
         galleryViewMode: 'grid', // 'grid' | 'calendar'
+        sortBy: 'featured', // 'featured' | 'price_asc' | 'price_desc' | 'seats_asc'
+        maxBudget: 0, // 0 = All
         showSocialProof: true,
         travelerProfile: safeReadStorage(STORAGE_KEYS.travelerProfile, null),
         merchCart: {},
@@ -1667,6 +1669,101 @@
           };
         });
         refreshIcons();
+      }
+
+            function openBaggageEstimatorModal() {
+        const items = [
+          { id: 'bp', label: 'Backpack / Cabin Bag (empty)', kg: 1.2, checked: true },
+          { id: 'cl', label: '3-Day Clothes & Fleece', kg: 2.4, checked: true },
+          { id: 'sh', label: 'Extra Trek Shoes / Sandals', kg: 1.1, checked: true },
+          { id: 'tl', label: 'Toiletries, Sunscreen & Meds', kg: 0.6, checked: true },
+          { id: 'el', label: 'Power Bank, Chargers & Camera', kg: 0.9, checked: true },
+          { id: 'lp', label: 'Laptop / Workation Gear', kg: 1.8, checked: false },
+          { id: 'jt', label: 'Heavy Winter Jacket / Rain Shell', kg: 0.8, checked: false },
+        ];
+        openModal(`
+          <div class="p-5 sm:p-6 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">Baggage &amp; Cabin Weight Estimator</h3>
+                <p class="text-xs text-slate-500">Avoid airport excess-baggage fees (7 kg cabin / 15 kg check-in).</p>
+              </div>
+              <button type="button" data-action="close-modal" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div id="bagItems" class="space-y-2 text-xs">
+              ${items.map((it, idx) => `
+                <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 cursor-pointer">
+                  <span class="flex items-center gap-2"><input type="checkbox" data-bag-idx="${idx}" ${it.checked ? 'checked' : ''} class="accent-orange-600" />${escapeHtml(it.label)}</span>
+                  <span class="font-bold text-slate-700 shrink-0">${it.kg} kg</span>
+                </label>
+              `).join('')}
+            </div>
+            <div id="bagTotalBox" class="p-3.5 rounded-2xl bg-brand-50 border border-brand-200 text-xs flex items-center justify-between gap-2"></div>
+          </div>
+        `, 'max-w-md');
+        const recalcBag = () => {
+          let kg = 0;
+          document.querySelectorAll('[data-bag-idx]').forEach(cb => {
+            if (cb.checked) kg += items[Number(cb.getAttribute('data-bag-idx'))].kg;
+          });
+          const status = kg <= 7 ? 'Cabin-bag OK (≤7 kg)' : kg <= 15 ? 'Check-in recommended (7–15 kg)' : 'Over 15 kg — trim items!';
+          const cls = kg <= 7 ? 'text-emerald-700' : kg <= 15 ? 'text-orange-700' : 'text-red-700';
+          document.getElementById('bagTotalBox').innerHTML = `<div><div class="font-semibold text-slate-600">Estimated Total</div><div class="text-lg font-extrabold text-slate-900">${kg.toFixed(1)} kg</div></div><span class="font-extrabold ${cls}">${status}</span>`;
+        };
+        document.querySelectorAll('[data-bag-idx]').forEach(cb => cb.addEventListener('change', recalcBag));
+        recalcBag();
+        refreshIcons();
+      }
+
+      function openTripBudgetModal() {
+        openModal(`
+          <div class="p-5 sm:p-6 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">Full Trip Budget Planner</h3>
+                <p class="text-xs text-slate-500">Estimate total out-of-pocket spend beyond your Tasya ticket.</p>
+              </div>
+              <button type="button" data-action="close-modal" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+              <div><label class="font-bold text-slate-700 block mb-1">Trip Ticket (₹)</label><input id="bpTicket" type="number" value="4499" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+              <div><label class="font-bold text-slate-700 block mb-1">Days</label><input id="bpDays" type="number" min="1" value="3" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+              <div><label class="font-bold text-slate-700 block mb-1">Cafés &amp; Meals/day (₹)</label><input id="bpFood" type="number" value="600" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+              <div><label class="font-bold text-slate-700 block mb-1">Activities &amp; Shopping (₹)</label><input id="bpShop" type="number" value="1200" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+            </div>
+            <div id="bpOut" class="p-4 rounded-2xl bg-brand-50 border border-brand-200 text-xs space-y-1"></div>
+          </div>
+        `, 'max-w-md');
+        const calcBp = () => {
+          const tk = Number(document.getElementById('bpTicket').value) || 0;
+          const dy = Math.max(1, Number(document.getElementById('bpDays').value) || 1);
+          const fd = (Number(document.getElementById('bpFood').value) || 0) * dy;
+          const sh = Number(document.getElementById('bpShop').value) || 0;
+          const buf = Math.round((tk + fd + sh) * 0.1);
+          const tot = tk + fd + sh + buf;
+          document.getElementById('bpOut').innerHTML = `
+            <div class="flex justify-between"><span>Ticket + Food (${dy}d) + Extras</span><strong>${formatINR(tk + fd + sh)}</strong></div>
+            <div class="flex justify-between"><span>10% Contingency Buffer</span><strong>${formatINR(buf)}</strong></div>
+            <div class="flex justify-between text-sm font-extrabold text-brand-700 pt-1.5 border-t border-brand-200"><span>Estimated All-In Spend</span><span>${formatINR(tot)} (${formatINR(Math.round(tot / dy))}/day)</span></div>`;
+        };
+        ['bpTicket','bpDays','bpFood','bpShop'].forEach(id => document.getElementById(id).addEventListener('input', calcBp));
+        calcBp();
+        refreshIcons();
+      }
+
+      function downloadTripBrochure(tripId) {
+        const trip = getTripById(tripId);
+        if (!trip) return;
+        const brochureHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>${escapeHtml(trip.title)} — Brochure | Tasya Trips</title>
+<style>body{font-family:system-ui,sans-serif;max-width:740px;margin:0 auto;padding:28px;color:#1c1917;background:#fffaf5}.hero{background:linear-gradient(135deg,#1c1917,#991b1b,#ea580c);color:#fff;padding:28px;border-radius:20px}h1{margin:8px 0 4px;font-size:28px}.pill{display:inline-block;background:rgba(255,255,255,.18);padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}.card{background:#fff;border:1px solid #fed7aa;border-radius:14px;padding:14px}@media print{.np{display:none}}</style></head>
+<body><p class="np" style="text-align:right"><button onclick="window.print()" style="padding:8px 16px;background:#c2410c;color:#fff;border:0;border-radius:10px;font-weight:700;cursor:pointer">Print / Save PDF Flyer</button></p>
+<div class="hero"><span class="pill">TASYA TRIPS • Take the trip. We'll hold the map.</span><h1>${escapeHtml(trip.title)}</h1><p style="margin:6px 0 0;opacity:.92">${escapeHtml(trip.dates)} • Pickup: ${escapeHtml(trip.pickupPoint)}</p></div>
+<div class="grid"><div class="card"><strong>Starting Price</strong><div style="font-size:24px;font-weight:800;color:#b91c1c;margin-top:4px">${formatINR(trip.price)} / solo</div><div style="font-size:12px;color:#57534e">Squad savings up to ₹500/seat • Token ₹999/seat</div></div>
+<div class="card"><strong>Book &amp; Connect</strong><div style="font-size:13px;margin-top:6px">UPI: <code>${escapeHtml(state.settings.upiId)}</code><br>Instagram: ${escapeHtml(getSocials().instagramHandle || '@tasyatrips')}<br>Email: ${escapeHtml(getSocials().email || 'hello@tasyatrips.in')}</div></div></div>
+<div class="card"><strong>Trip Overview</strong><p style="font-size:13px;line-height:1.6">${escapeHtml(trip.description || 'Curated small-group escape with verified Trip Captain, comfortable transit, and handpicked stays.')}</p></div>
+</body></html>`;
+        downloadTextFile(`${trip.id}-brochure.html`, brochureHtml, 'text/html;charset=utf-8');
+        showToast('Printable Trip Brochure downloaded!', 'success');
       }
 
             function toggleWishlistTrip(tripId) {
@@ -3024,8 +3121,12 @@
           const matchVibe = !state.vibeFilter || state.vibeFilter === 'All Vibes' || getTripVibes(t).includes(state.vibeFilter);
           const matchPickup = state.pickupFilter === 'All Stops' ||
             t.pickupPoint.toLowerCase().includes(state.pickupFilter.toLowerCase());
-          return matchQ && matchRegion && matchPickup && matchVibe;
+          const matchBudget = !state.maxBudget || Number(t.price) <= Number(state.maxBudget);
+          return matchQ && matchRegion && matchPickup && matchVibe && matchBudget;
         });
+        if (state.sortBy === 'price_asc') filtered.sort((a, b) => a.price - b.price);
+        else if (state.sortBy === 'price_desc') filtered.sort((a, b) => b.price - a.price);
+        else if (state.sortBy === 'seats_asc') filtered.sort((a, b) => getAvailableSeats(a) - getAvailableSeats(b));
 
         root.innerHTML = `
           <div class="fade-in space-y-6">
@@ -3147,10 +3248,23 @@
                       <button type="button" data-vibe-pill="${v}" class="h-7 px-3 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 border transition-colors ${(state.vibeFilter || 'All Vibes') === v ? 'bg-brand-600 text-white border-brand-600' : 'bg-white text-slate-600 border-slate-200 hover:border-brand-300'}">${v}</button>
                     `).join('')}
                   </div>
-                  <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200 shrink-0">
+                  <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <select id="budgetFilterSel" aria-label="Max Budget" class="h-8 px-2 rounded-xl border border-slate-200 bg-white text-[11px] font-bold text-slate-700">
+                      <option value="0" ${!state.maxBudget ? 'selected' : ''}>Any Budget</option>
+                      <option value="4500" ${state.maxBudget === 4500 ? 'selected' : ''}>Under ₹4,500</option>
+                      <option value="7500" ${state.maxBudget === 7500 ? 'selected' : ''}>Under ₹7,500</option>
+                      <option value="25000" ${state.maxBudget === 25000 ? 'selected' : ''}>Under ₹25,000</option>
+                    </select>
+                    <select id="sortTripsSel" aria-label="Sort Trips" class="h-8 px-2 rounded-xl border border-slate-200 bg-white text-[11px] font-bold text-slate-700">
+                      <option value="featured" ${state.sortBy === 'featured' ? 'selected' : ''}>Sort: Featured</option>
+                      <option value="price_asc" ${state.sortBy === 'price_asc' ? 'selected' : ''}>Price: Low → High</option>
+                      <option value="price_desc" ${state.sortBy === 'price_desc' ? 'selected' : ''}>Price: High → Low</option>
+                      <option value="seats_asc" ${state.sortBy === 'seats_asc' ? 'selected' : ''}>Fewest Seats Left</option>
+                    </select>
+                    <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200 shrink-0">
                     <button type="button" id="viewGridBtn" class="h-7 px-2.5 rounded-lg text-[11px] font-bold flex items-center gap-1 ${state.galleryViewMode !== 'calendar' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}"><i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>Grid</button>
                     <button type="button" id="viewCalBtn" class="h-7 px-2.5 rounded-lg text-[11px] font-bold flex items-center gap-1 ${state.galleryViewMode === 'calendar' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}"><i data-lucide="calendar-days" class="w-3.5 h-3.5"></i>Calendar</button>
-                  </div>
+                  </div></div>
                 </div>
                 ${state.abandonedCheckout && getTripById(state.abandonedCheckout.tripId) ? `
                   <div class="mb-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -3386,6 +3500,16 @@
                       <i data-lucide="briefcase" class="w-4 h-4 text-red-700"></i>
                       Team Offsite
                     </button>
+                    <button type="button" id="openBaggageBtn"
+                      class="p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold flex flex-col items-center justify-center text-center leading-tight min-h-[60px] gap-1 transition-colors">
+                      <i data-lucide="luggage" class="w-4 h-4 text-amber-700"></i>
+                      Bag Weight
+                    </button>
+                    <button type="button" id="openBudgetPlanBtn"
+                      class="p-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-900 text-xs font-bold flex flex-col items-center justify-center text-center leading-tight min-h-[60px] gap-1 transition-colors">
+                      <i data-lucide="wallet" class="w-4 h-4 text-rose-700"></i>
+                      Trip Budget
+                    </button>
                     <button type="button" id="openFeedbackBtn"
                       class="col-span-2 h-10 px-3 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-900 text-xs font-bold flex items-center justify-center gap-1.5 leading-none transition-colors">
                       <i data-lucide="message-square-heart" class="w-4 h-4 text-teal-600"></i>
@@ -3487,6 +3611,10 @@
         });
         const vgBtn = document.getElementById('viewGridBtn');
         if (vgBtn) vgBtn.addEventListener('click', () => { state.galleryViewMode = 'grid'; render(); });
+        const bfSel = document.getElementById('budgetFilterSel');
+        if (bfSel) bfSel.addEventListener('change', (e) => { state.maxBudget = Number(e.target.value) || 0; render(); });
+        const stSel = document.getElementById('sortTripsSel');
+        if (stSel) stSel.addEventListener('change', (e) => { state.sortBy = e.target.value; render(); });
         const vcBtn = document.getElementById('viewCalBtn');
         if (vcBtn) vcBtn.addEventListener('click', () => { state.galleryViewMode = 'calendar'; render(); });
         root.querySelectorAll('[data-wishlist-trip]').forEach(btn => {
@@ -3536,6 +3664,10 @@
         if (rlBtn) rlBtn.addEventListener('click', openReelStoryboardModal);
         const mrBtn = document.getElementById('openMerchStoreBtn');
         if (mrBtn) mrBtn.addEventListener('click', openMerchStoreModal);
+        const bgBtn = document.getElementById('openBaggageBtn');
+        if (bgBtn) bgBtn.addEventListener('click', openBaggageEstimatorModal);
+        const bpBtn = document.getElementById('openBudgetPlanBtn');
+        if (bpBtn) bpBtn.addEventListener('click', openTripBudgetModal);
         const ofBtn = document.getElementById('openOffsiteBtn');
         if (ofBtn) ofBtn.addEventListener('click', openOffsiteModal);
         const pbBtn = document.getElementById('openPhrasebookBtn');
@@ -3586,6 +3718,10 @@
                   class="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 whitespace-nowrap transition-colors">
                   <i data-lucide="download" class="w-3.5 h-3.5"></i>Offline Packet
                 </button>
+                <button type="button" id="detailBrochureBtn"
+                  class="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border border-brand-200 bg-brand-50 hover:bg-brand-100 text-xs font-semibold text-brand-800 whitespace-nowrap transition-colors">
+                  <i data-lucide="file-text" class="w-3.5 h-3.5"></i>Brochure
+                </button>
                 ${getEcoSavingsKg(trip) > 0 ? `<span class="inline-flex items-center gap-1 h-9 px-2.5 rounded-xl bg-lime-50 border border-lime-200 text-[11px] font-bold text-lime-800 whitespace-nowrap"><i data-lucide="leaf" class="w-3.5 h-3.5"></i>Saves ~${getEcoSavingsKg(trip)} kg CO₂</span>` : ''}
                 <button type="button" id="detailShareBtn" 
                 class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-xs whitespace-nowrap transition-colors">
@@ -3620,6 +3756,10 @@
                   </div>
                 </div>
               ` : ''}
+                            <div class="px-5 py-2.5 bg-brand-50/70 border-b border-brand-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-700">
+                <span class="font-bold text-brand-800 inline-flex items-center gap-1"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i>Verified Captain &amp; Solo-Female Safe</span>
+                <span class="text-stone-600">First-Aid Kit • Female Co-Lead on 6+ groups • 24×7 Support</span>
+              </div>
               <!-- Quick Stats Strip -->
               <div class="grid grid-cols-3 divide-x divide-slate-100 border-b border-slate-100 bg-slate-50/70">
                 <div class="p-3.5 sm:p-4 text-center">
@@ -3855,6 +3995,8 @@
         document.getElementById('detailShareBtn').addEventListener('click', () => openShareModal(trip.id));
         const opBtn = document.getElementById('detailOfflinePacketBtn');
         if (opBtn) opBtn.addEventListener('click', () => downloadOfflineTripPacket(trip.id));
+        const brBtn = document.getElementById('detailBrochureBtn');
+        if (brBtn) brBtn.addEventListener('click', () => downloadTripBrochure(trip.id));
         const joinBtn = document.getElementById('joinBookNowBtn');
         if (joinBtn && !isSoldOut) {
           joinBtn.addEventListener('click', () => {
@@ -6373,6 +6515,10 @@
                                 <button type="button" data-doc-toggle="waiver" data-booking-id="${escapeHtml(b.id)}"
                                   class="px-2 py-1 rounded-lg border text-[10px] font-bold ${b.docWaiver ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
                                   W${b.docWaiver ? '✓' : ''}
+                                </button>
+                                <button type="button" data-cancel-cert="${escapeHtml(b.id)}" title="75% Cancellation Credit Certificate"
+                                  class="px-2 py-1 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 text-[10px] font-bold hover:bg-amber-100 whitespace-nowrap">
+                                  75% Cert
                                 </button>
                                 ${b.paymentMode === 'deposit' && (Number(b.balanceDue) > 0) ? `
                                   <a href="https://wa.me/${String(b.phone || '').replace(/\D/g,'').length === 10 ? '91' + String(b.phone).replace(/\D/g,'') : String(b.phone || '').replace(/\D/g,'')}?text=${encodeURIComponent(`Hi ${b.customerName}! Reminder for *${b.tripTitle}* (${b.id}): remaining balance is *₹${b.balanceDue}*. Pay via UPI: upi://pay?pa=${encodeURIComponent(state.settings.upiId)}&pn=${encodeURIComponent(state.settings.companyName)}&am=${b.balanceDue}&cu=INR`)}" target="_blank" rel="noopener noreferrer"
