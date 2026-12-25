@@ -371,6 +371,7 @@
         abandoned: 'tasya_abandoned_checkout_v1',
         partnerClicks: 'tasya_partner_clicks_v1',
         fleetUpdates: 'tasya_fleet_updates_v1',
+        travelerProfile: 'tasya_traveler_profile_v1',
       };
 
       const ADDON_OPTIONS = [
@@ -768,6 +769,8 @@
         vibeFilter: 'All Vibes',
         galleryViewMode: 'grid', // 'grid' | 'calendar'
         showSocialProof: true,
+        travelerProfile: safeReadStorage(STORAGE_KEYS.travelerProfile, null),
+        merchCart: {},
         abandonedCheckout: safeReadStorage(STORAGE_KEYS.abandoned, null),
         partnerClicks: safeReadStorage(STORAGE_KEYS.partnerClicks, {}),
         fleetUpdates: safeReadStorage(STORAGE_KEYS.fleetUpdates, [
@@ -1492,6 +1495,178 @@
         };
         setTimeout(showNext, 4500);
         setInterval(showNext, 18000);
+      }
+
+            const MERCH_ITEMS = [
+        { id: 'tee', name: 'Tasya Maple Trail Tee', desc: '180 GSM breathable cotton • Crimson/Cream', price: 599 },
+        { id: 'poncho', name: 'Monsoon Rain Poncho', desc: 'Packable hooded poncho for ghat treks', price: 249 },
+        { id: 'drybag', name: '10L Waterproof Dry Bag', desc: 'Beach, kayak & waterfall essentials pouch', price: 499 },
+        { id: 'flask', name: 'Insulated Steel Flask (750ml)', desc: 'Keeps coffee hot 12h / water cold 24h', price: 699 },
+      ];
+
+      function openMerchStoreModal() {
+        openModal(`
+          <div class="p-5 sm:p-6 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">Tasya Gear &amp; Merch Store</h3>
+                <p class="text-xs text-slate-500">Pickup right at boarding — zero shipping fee.</p>
+              </div>
+              <button type="button" data-action="close-modal" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div id="merchList" class="space-y-2.5"></div>
+            <div id="merchSummary" class="p-3.5 rounded-2xl bg-brand-50 border border-brand-200 flex items-center justify-between gap-3 text-xs"></div>
+          </div>
+        `, 'max-w-md');
+        const renderMerch = () => {
+          const listEl = document.getElementById('merchList');
+          const sumEl = document.getElementById('merchSummary');
+          if (!listEl || !sumEl) return;
+          listEl.innerHTML = MERCH_ITEMS.map(it => {
+            const qty = Number(state.merchCart[it.id] || 0);
+            return `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3 text-xs">
+              <div><div class="font-bold text-slate-900">${escapeHtml(it.name)}</div><div class="text-[11px] text-slate-500">${escapeHtml(it.desc)}</div><div class="font-extrabold text-brand-700 mt-0.5">${formatINR(it.price)}</div></div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-merch-dec="${it.id}" class="w-7 h-7 rounded-lg border border-slate-200 bg-white font-bold">-</button>
+                <span class="w-5 text-center font-bold">${qty}</span>
+                <button type="button" data-merch-inc="${it.id}" class="w-7 h-7 rounded-lg bg-brand-600 text-white font-bold">+</button>
+              </div>
+            </div>`;
+          }).join('');
+          const total = MERCH_ITEMS.reduce((s, it) => s + it.price * (Number(state.merchCart[it.id] || 0)), 0);
+          const summaryTxt = MERCH_ITEMS.filter(it => state.merchCart[it.id] > 0).map(it => `${state.merchCart[it.id]}x ${it.name}`).join(', ');
+          const waHref = `https://wa.me/?text=${encodeURIComponent(`Hi Tasya Trips! I'd like to reserve merch for boarding: ${summaryTxt || 'Merch inquiry'} (Total: ₹${total})`)}`;
+          sumEl.innerHTML = `<div><div class="text-slate-600 font-semibold">Bag Total</div><div class="text-base font-extrabold text-brand-700">${formatINR(total)}</div></div>
+            <a href="${waHref}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold ${total === 0 ? 'opacity-50 pointer-events-none' : ''}">Reserve on WhatsApp</a>`;
+          listEl.querySelectorAll('[data-merch-inc]').forEach(b => b.onclick = () => { const id = b.getAttribute('data-merch-inc'); state.merchCart[id] = (state.merchCart[id] || 0) + 1; renderMerch(); });
+          listEl.querySelectorAll('[data-merch-dec]').forEach(b => b.onclick = () => { const id = b.getAttribute('data-merch-dec'); state.merchCart[id] = Math.max(0, (state.merchCart[id] || 0) - 1); renderMerch(); });
+        };
+        renderMerch();
+        refreshIcons();
+      }
+
+      function openOffsiteModal() {
+        openModal(`
+          <div class="p-5 sm:p-6 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">Corporate Team-Offsite Planner</h3>
+                <p class="text-xs text-slate-500">Tiered pricing &amp; instant GST proforma (SAC 998551).</p>
+              </div>
+              <button type="button" data-action="close-modal" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div><label class="font-bold text-slate-700 block mb-1">Team Size</label><select id="offSize" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"><option value="15">15–29 people (₹5,499/head)</option><option value="30" selected>30–59 people (₹4,899/head)</option><option value="60">60+ people (₹4,399/head)</option></select></div>
+              <div><label class="font-bold text-slate-700 block mb-1">Nights</label><select id="offNights" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"><option value="1">1 Night / 2 Days</option><option value="2" selected>2 Nights / 3 Days</option></select></div>
+              <label class="sm:col-span-2 flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200"><input id="offGames" type="checkbox" checked class="accent-orange-600" /><span>Add Team-Building Host &amp; Campfire Games (+₹450/head)</span></label>
+            </div>
+            <div id="offOut" class="p-4 rounded-2xl bg-brand-50 border border-brand-200 text-xs space-y-1.5"></div>
+          </div>
+        `, 'max-w-lg');
+        const calcOff = () => {
+          const n = Number(document.getElementById('offSize').value);
+          const nights = Number(document.getElementById('offNights').value);
+          const games = document.getElementById('offGames').checked;
+          const base = n === 60 ? 4399 : n === 30 ? 4899 : 5499;
+          const perHead = Math.round(base * (nights === 2 ? 1 : 0.72)) + (games ? 450 : 0);
+          const sub = perHead * n;
+          const gst = Math.round(sub * 0.05);
+          const tot = sub + gst;
+          const txt = `Tasya Trips Corporate Offsite Quote (${n} pax, ${nights}N): Subtotal ₹${sub.toLocaleString('en-IN')} + 5% GST ₹${gst.toLocaleString('en-IN')} = Total ₹${tot.toLocaleString('en-IN')} (SAC 998551)`;
+          document.getElementById('offOut').innerHTML = `
+            <div class="flex justify-between"><span>Per Person</span><strong>${formatINR(perHead)}</strong></div>
+            <div class="flex justify-between"><span>Subtotal (${n} pax)</span><strong>${formatINR(sub)}</strong></div>
+            <div class="flex justify-between"><span>GST (5% — SAC 998551)</span><strong>${formatINR(gst)}</strong></div>
+            <div class="flex justify-between text-sm font-extrabold text-brand-700 pt-1 border-t border-brand-200"><span>Proforma Total</span><span>${formatINR(tot)}</span></div>
+            <button type="button" id="offCopyBtn" class="mt-2 w-full py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold">Copy GST Quote Summary</button>`;
+          document.getElementById('offCopyBtn').onclick = () => copyTextToClipboard(txt, 'Offsite GST quote copied!');
+        };
+        document.getElementById('offSize').onchange = calcOff;
+        document.getElementById('offNights').onchange = calcOff;
+        document.getElementById('offGames').onchange = calcOff;
+        calcOff();
+        refreshIcons();
+      }
+
+      function openCancellationCertificateModal(booking) {
+        if (!booking) return;
+        const credit = Math.round((Number(booking.totalPaid || booking.baseAmount || 0)) * 0.75);
+        const code = `CREDIT-${String(booking.id || 'TT').slice(-4).toUpperCase()}`;
+        const exp = new Date(Date.now() + 180 * 86400000).toISOString().slice(0, 10);
+        openModal(`
+          <div class="p-6 space-y-4">
+            <div class="text-center border-b border-dashed border-brand-300 pb-4">
+              <div class="text-[11px] font-bold uppercase tracking-widest text-brand-700">Tasya Trips • Credit Certificate</div>
+              <h3 class="text-xl font-extrabold text-slate-900 mt-1">75% Cancellation Wallet Credit</h3>
+              <p class="text-xs text-slate-500">Issued: ${new Date().toISOString().slice(0, 10)} • Valid until ${exp}</p>
+            </div>
+            <div class="space-y-1.5 text-xs">
+              <div class="flex justify-between"><span class="text-slate-500">Traveler</span><strong>${escapeHtml(booking.customerName)}</strong></div>
+              <div class="flex justify-between"><span class="text-slate-500">Booking ID</span><strong class="font-mono">${escapeHtml(booking.id)}</strong></div>
+              <div class="flex justify-between"><span class="text-slate-500">Trip</span><strong>${escapeHtml(booking.tripTitle)}</strong></div>
+              <div class="flex justify-between"><span class="text-slate-500">Wallet Code</span><strong class="font-mono text-brand-700">${code}</strong></div>
+              <div class="flex justify-between text-sm font-extrabold text-emerald-700 pt-2 border-t border-slate-100"><span>Credit Value (75%)</span><span>${formatINR(credit)}</span></div>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="window.print()" class="flex-1 py-2.5 rounded-xl bg-brand-600 text-white text-xs font-bold">Print Certificate</button>
+              <button type="button" data-action="close-modal" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold">Close</button>
+            </div>
+          </div>
+        `, 'max-w-md');
+        refreshIcons();
+      }
+
+      function openCaptainModeOverlay() {
+        const active = state.bookings.filter(b => b.status === 'Confirmed' || b.status === 'Pending');
+        openModal(`
+          <div class="p-5 sm:p-6 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">Trip Captain Mobile Mode</h3>
+                <p class="text-xs text-slate-500">Oversized offline-ready controls for departure day.</p>
+              </div>
+              <button type="button" data-action="close-modal" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-xs">
+              <a href="tel:112" class="py-3 rounded-xl bg-red-600 text-white font-extrabold text-center">SOS 112</a>
+              <a href="tel:108" class="py-3 rounded-xl bg-orange-600 text-white font-extrabold text-center">Med 108</a>
+              <a href="tel:1363" class="py-3 rounded-xl bg-stone-800 text-white font-extrabold text-center">Help 1363</a>
+            </div>
+            <form id="capEtaForm" class="flex gap-2 text-xs">
+              <input id="capStop" type="text" required placeholder="Stop (e.g. Silk Board)" class="flex-1 px-3 py-2.5 rounded-xl border border-slate-200" />
+              <input id="capEta" type="text" required placeholder="ETA (10m)" class="w-24 px-3 py-2.5 rounded-xl border border-slate-200" />
+              <button type="submit" class="px-3.5 py-2.5 rounded-xl bg-sky-600 text-white font-bold">Post</button>
+            </form>
+            <div class="space-y-2 max-h-64 overflow-y-auto">
+              ${active.length === 0 ? '<p class="text-xs text-slate-400 text-center py-4">No active travelers yet.</p>' : active.map(b => `
+                <button type="button" data-cap-board="${escapeHtml(b.id)}" class="w-full p-3.5 rounded-2xl border text-left flex items-center justify-between gap-2 text-xs font-bold ${b.boarded ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-900 border-slate-200'}">
+                  <span>${escapeHtml(b.customerName)} (${b.seats} seat) • ${escapeHtml(b.tripTitle)}</span>
+                  <span>${b.boarded ? 'BOARDED ✓' : 'TAP IN'}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `, 'max-w-lg');
+        document.getElementById('capEtaForm').onsubmit = (e) => {
+          e.preventDefault();
+          const stop = document.getElementById('capStop').value.trim();
+          const eta = document.getElementById('capEta').value.trim();
+          const tripId = state.trips[0]?.id || 'general';
+          state.fleetUpdates.unshift({ id: 'fl-' + Date.now(), tripId, stop, eta, updatedAt: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) });
+          persistAll();
+          showToast('Captain ETA posted live!', 'success');
+          e.target.reset();
+        };
+        document.querySelectorAll('[data-cap-board]').forEach(btn => {
+          btn.onclick = () => {
+            const bk = state.bookings.find(x => x.id === btn.getAttribute('data-cap-board'));
+            if (!bk) return;
+            bk.boarded = !bk.boarded;
+            persistAll();
+            openCaptainModeOverlay();
+          };
+        });
+        refreshIcons();
       }
 
             function toggleWishlistTrip(tripId) {
@@ -3201,6 +3376,16 @@
                       <i data-lucide="languages" class="w-4 h-4 text-cyan-700"></i>
                       Phrasebook
                     </button>
+                    <button type="button" id="openMerchStoreBtn"
+                      class="p-2.5 rounded-xl bg-orange-50 hover:bg-orange-100 border border-orange-200 text-orange-900 text-xs font-bold flex flex-col items-center justify-center text-center leading-tight min-h-[60px] gap-1 transition-colors">
+                      <i data-lucide="shopping-bag" class="w-4 h-4 text-orange-600"></i>
+                      Merch Store
+                    </button>
+                    <button type="button" id="openOffsiteBtn"
+                      class="p-2.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-900 text-xs font-bold flex flex-col items-center justify-center text-center leading-tight min-h-[60px] gap-1 transition-colors">
+                      <i data-lucide="briefcase" class="w-4 h-4 text-red-700"></i>
+                      Team Offsite
+                    </button>
                     <button type="button" id="openFeedbackBtn"
                       class="col-span-2 h-10 px-3 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-900 text-xs font-bold flex items-center justify-center gap-1.5 leading-none transition-colors">
                       <i data-lucide="message-square-heart" class="w-4 h-4 text-teal-600"></i>
@@ -3349,6 +3534,10 @@
         if (trkBtn) trkBtn.addEventListener('click', openTrekReadinessModal);
         const rlBtn = document.getElementById('openReelScriptBtn');
         if (rlBtn) rlBtn.addEventListener('click', openReelStoryboardModal);
+        const mrBtn = document.getElementById('openMerchStoreBtn');
+        if (mrBtn) mrBtn.addEventListener('click', openMerchStoreModal);
+        const ofBtn = document.getElementById('openOffsiteBtn');
+        if (ofBtn) ofBtn.addEventListener('click', openOffsiteModal);
         const pbBtn = document.getElementById('openPhrasebookBtn');
         if (pbBtn) pbBtn.addEventListener('click', openPhrasebookModal);
         const fbBtn = document.getElementById('openFeedbackBtn');
@@ -3421,6 +3610,16 @@
                 </div>
               </div>
 
+              ${isInternationalTrip(trip) ? `
+                <div class="px-5 py-3 bg-sky-50/70 border-b border-sky-100 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <span class="font-bold text-sky-900">✈️ Intl Essentials:</span>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <a href="https://www.airalo.com/" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-white border border-sky-200 font-bold text-sky-800 hover:bg-sky-100">Airalo eSIM</a>
+                    <a href="https://esim.holafly.com/" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-white border border-sky-200 font-bold text-sky-800 hover:bg-sky-100">Holafly</a>
+                    <a href="https://www.acko.com/travel-insurance/" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-white border border-sky-200 font-bold text-sky-800 hover:bg-sky-100">Travel Insurance</a>
+                  </div>
+                </div>
+              ` : ''}
               <!-- Quick Stats Strip -->
               <div class="grid grid-cols-3 divide-x divide-slate-100 border-b border-slate-100 bg-slate-50/70">
                 <div class="p-3.5 sm:p-4 text-center">
@@ -3876,7 +4075,14 @@
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
               <!-- Form Column -->
               <form id="checkoutForm" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5" novalidate>
-                <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-brand-50/70 border border-brand-200 text-[11px] mb-3">
+                      <span class="font-bold text-brand-900">Repeat Traveler?</span>
+                      <div class="flex items-center gap-1.5">
+                        ${state.travelerProfile ? `<button type="button" id="autofillProfileBtn" class="px-2.5 py-1 rounded-lg bg-brand-600 text-white font-bold">Autofill Saved</button>` : ''}
+                        <button type="button" id="saveProfileBtn" class="px-2.5 py-1 rounded-lg bg-white border border-brand-300 text-brand-800 font-bold">Save Profile</button>
+                      </div>
+                    </div>
+                    <div>
                   <h1 class="text-xl font-extrabold text-slate-900">Complete Your Booking</h1>
                   <p class="text-xs text-slate-500 mt-0.5">Reserve your seats for <span class="font-semibold text-slate-700">${escapeHtml(trip.title)}</span></p>
                 </div>
@@ -4165,6 +4371,20 @@
           }
         };
         document.getElementById('coName').addEventListener('input', e => { draft.customerName = e.target.value; saveAbandoned(); });
+        const afBtn = document.getElementById('autofillProfileBtn');
+        if (afBtn && state.travelerProfile) afBtn.addEventListener('click', () => {
+          const p = state.travelerProfile;
+          draft.customerName = p.name || ''; draft.phone = p.phone || ''; draft.email = p.email || '';
+          draft.seatPref = p.seatPref || ''; draft.roomPref = p.roomPref || ''; draft.mealPref = p.mealPref || '';
+          draft.emergencyContact = p.emergencyContact || '';
+          showToast('Saved profile autofilled!', 'success'); render();
+        });
+        const spBtn = document.getElementById('saveProfileBtn');
+        if (spBtn) spBtn.addEventListener('click', () => {
+          state.travelerProfile = { name: draft.customerName || '', phone: draft.phone || '', email: draft.email || '', seatPref: draft.seatPref || '', roomPref: draft.roomPref || '', mealPref: draft.mealPref || '', emergencyContact: draft.emergencyContact || '' };
+          safeWriteStorage(STORAGE_KEYS.travelerProfile, state.travelerProfile);
+          showToast('Traveler profile saved for 10-second checkouts!', 'success'); render();
+        });
         document.getElementById('coPhone').addEventListener('input', e => { draft.phone = e.target.value; });
         document.getElementById('coEmail').addEventListener('input', e => { draft.email = e.target.value; });
         const refInput = document.getElementById('coReferral');
@@ -8317,6 +8537,7 @@
       handleHashRoute();
       render();
       initSocialProofTicker();
+      if (window.location.hash === '#captain') setTimeout(openCaptainModeOverlay, 300);
       fetchWeather(state.weatherCity);
     })();
   </script>
