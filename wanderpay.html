@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TrailCraft Trips — Travel Event Booking &amp; UPI Checkout</title>
+  <title>ChSa Escapes — Travel Event Booking &amp; UPI Checkout</title>
   <meta name="theme-color" content="#0d9488" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="TrailCraft Trips" />
+  <meta name="apple-mobile-web-app-title" content="ChSa Escapes" />
   <meta name="description" content="Curated weekend getaways, direct UPI QR checkout, boarding passes, live weather, and India travel blogs." />
-  <link rel="manifest" href='data:application/manifest+json,{"name":"TrailCraft Trips","short_name":"TrailCraft","display":"standalone","background_color":"#f8fafc","theme_color":"#0d9488"}' />
+  <link rel="manifest" href='data:application/manifest+json,{"name":"ChSa Escapes","short_name":"ChSa","display":"standalone","background_color":"#f8fafc","theme_color":"#0d9488"}' />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -123,7 +123,7 @@
           <i data-lucide="compass" class="w-5 h-5"></i>
         </div>
         <div class="min-w-0">
-          <div id="navCompanyName" class="text-sm sm:text-base font-bold text-slate-900 leading-tight truncate">TrailCraft Trips</div>
+          <div id="navCompanyName" class="text-sm sm:text-base font-bold text-slate-900 leading-tight truncate">ChSa Escapes</div>
           <div class="text-[11px] text-slate-500 hidden sm:block leading-tight">Curated Weekend Adventures</div>
         </div>
       </button>
@@ -233,7 +233,7 @@
             <i data-lucide="sparkles" class="w-4.5 h-4.5 text-brand-100"></i>
           </div>
           <div class="min-w-0">
-            <div class="text-sm font-bold leading-tight truncate">TrailCraft AI Assistant</div>
+            <div class="text-sm font-bold leading-tight truncate">ChSa AI Assistant</div>
             <div class="text-[11px] text-brand-100/90 flex items-center gap-1.5 leading-tight mt-0.5">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
               <span id="chatContextLabel">Online • Trip &amp; Booking Help</span>
@@ -298,7 +298,7 @@
           `<circle cx="760" cy="140" r="95" fill="#99f6e4" opacity="0.18"/>` +
           `<path d="M0 390 L220 260 L410 350 L620 210 L820 330 L960 270 L960 540 L0 540 Z" fill="#042f2e" opacity="0.45"/>` +
           `<path d="M0 440 L180 340 L380 415 L600 310 L790 400 L960 355 L960 540 L0 540 Z" fill="#042f2e" opacity="0.65"/>` +
-          `<text x="50%" y="49%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="Inter,system-ui,sans-serif" font-size="30" font-weight="700" opacity="0.9">TrailCraft Adventure</text>` +
+          `<text x="50%" y="49%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="Inter,system-ui,sans-serif" font-size="30" font-weight="700" opacity="0.9">ChSa Escapes</text>` +
           `<text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" fill="#ccfbf1" font-family="Inter,system-ui,sans-serif" font-size="16" opacity="0.85">Cover image preview</text>` +
           `</svg>`
         );
@@ -408,20 +408,20 @@
       ];
 
       const DEFAULT_SETTINGS = {
-        companyName: 'TrailCraft Trips',
-        upiId: 'trailcraft.trips@okaxis',
+        companyName: 'ChSa Escapes',
+        upiId: 'chsa.escapes@okaxis',
         paymentNote: 'Please verify the exact total amount before paying. Copy the 12-digit UTR/Reference number from your UPI app receipt and submit it below to confirm your seats.',
         adminAccessKey: 'tc-admin-2027',
         socials: {
-          instagram: 'https://instagram.com/trailcrafttrips',
-          instagramHandle: '@trailcrafttrips',
-          youtube: 'https://youtube.com/@TrailCraftTrips',
-          twitter: 'https://x.com/trailcrafttrips',
-          whatsappChannel: 'https://whatsapp.com/channel/trailcrafttrips',
-          telegram: 'https://t.me/trailcrafttrips',
-          facebook: 'https://facebook.com/trailcrafttrips',
-          email: 'hello@trailcrafttrips.in',
-          hashtag: '#TrailCraftTrips',
+          instagram: 'https://instagram.com/chsaescapes',
+          instagramHandle: '@chsaescapes',
+          youtube: 'https://youtube.com/@ChSaEscapes',
+          twitter: 'https://x.com/chsaescapes',
+          whatsappChannel: 'https://whatsapp.com/channel/chsaescapes',
+          telegram: 'https://t.me/chsaescapes',
+          facebook: 'https://facebook.com/chsaescapes',
+          email: 'hello@chsaescapes.in',
+          hashtag: '#ChSaEscapes',
         },
         integrations: {
           webhookUrl: '',
@@ -786,6 +786,36 @@
         poll: safeReadStorage(STORAGE_KEYS.poll, { voted: '', options: { Chikmagalur: 14, Hampi: 11, Pondicherry: 9, Dandeli: 7 } }),
       };
 
+      // Migrate legacy saved default branding to ChSa Escapes
+      (function migrateBrandDefaults() {
+        const s = state.settings;
+        if (!s || typeof s !== 'object') return;
+        let changed = false;
+        if (s.companyName === 'TrailCraft Trips' || s.companyName === 'TrailCraft') {
+          s.companyName = 'ChSa Escapes'; changed = true;
+        }
+        if (s.upiId === 'trailcraft.trips@okaxis') {
+          s.upiId = 'chsa.escapes@okaxis'; changed = true;
+        }
+        if (s.socials && typeof s.socials === 'object') {
+          const map = {
+            instagram: ['https://instagram.com/trailcrafttrips', 'https://instagram.com/chsaescapes'],
+            instagramHandle: ['@trailcrafttrips', '@chsaescapes'],
+            youtube: ['https://youtube.com/@TrailCraftTrips', 'https://youtube.com/@ChSaEscapes'],
+            twitter: ['https://x.com/trailcrafttrips', 'https://x.com/chsaescapes'],
+            whatsappChannel: ['https://whatsapp.com/channel/trailcrafttrips', 'https://whatsapp.com/channel/chsaescapes'],
+            telegram: ['https://t.me/trailcrafttrips', 'https://t.me/chsaescapes'],
+            facebook: ['https://facebook.com/trailcrafttrips', 'https://facebook.com/chsaescapes'],
+            email: ['hello@trailcrafttrips.in', 'hello@chsaescapes.in'],
+            hashtag: ['#TrailCraftTrips', '#ChSaEscapes'],
+          };
+          Object.entries(map).forEach(([k, [oldVal, newVal]]) => {
+            if (s.socials[k] === oldVal) { s.socials[k] = newVal; changed = true; }
+          });
+        }
+        if (changed) safeWriteStorage(STORAGE_KEYS.settings, s);
+      })();
+
       function persistAll() {
         safeWriteStorage(STORAGE_KEYS.settings, state.settings);
         safeWriteStorage(STORAGE_KEYS.trips, state.trips);
@@ -951,7 +981,7 @@
       function isValidReferralCode(code) {
         const c = String(code || '').trim().toUpperCase();
         if (!c) return false;
-        if (c === 'TRAIL250' || c === 'CREW250') return true;
+        if (c === 'CHSA250' || c === 'TRAIL250' || c === 'CREW250') return true;
         if (state.vouchers.some(v => v.code.toUpperCase() === c && !v.used)) return true;
         if (state.ambassadors.some(a => a.code.toUpperCase() === c)) return true;
         return state.bookings.some(b => (b.referralCode || '').toUpperCase() === c);
@@ -1211,7 +1241,7 @@
       // HEADER SYNC
       // ============================================================
       function updateHeader() {
-        document.getElementById('navCompanyName').textContent = state.settings.companyName || 'TrailCraft Trips';
+        document.getElementById('navCompanyName').textContent = state.settings.companyName || 'ChSa Escapes';
         const publicNav = document.getElementById('publicNavBar');
         const adminNav = document.getElementById('adminNavBar');
         const cBtn = document.getElementById('modeCustomerBtn');
@@ -1327,7 +1357,7 @@
               </button>
             </div>
             <div class="grid grid-cols-3 gap-2 mb-2.5">
-              <a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(trip.title + ' — ' + trip.dates + ' (' + formatINR(trip.price) + ') ' + (getSocials().hashtag || '#TrailCraftTrips'))}&url=${encodeURIComponent(link)}" target="_blank" rel="noopener noreferrer"
+              <a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(trip.title + ' — ' + trip.dates + ' (' + formatINR(trip.price) + ') ' + (getSocials().hashtag || '#ChSaEscapes'))}&url=${encodeURIComponent(link)}" target="_blank" rel="noopener noreferrer"
                  class="py-2 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5">
                 <i data-lucide="twitter" class="w-3.5 h-3.5"></i>X / Post
               </a>
@@ -1354,7 +1384,7 @@
           `📍 Pickup: ${trip.pickupPoint}`,
           `Tag your travel buddy below 👇 & book via link in bio!`,
           ``,
-          `${s.hashtag || '#TrailCraftTrips'} ${s.instagramHandle || '@trailcrafttrips'} #WeekendGetaway #TravelIndia #GroupTrips`
+          `${s.hashtag || '#ChSaEscapes'} ${s.instagramHandle || '@chsaescapes'} #WeekendGetaway #TravelIndia #GroupTrips`
         ].join('\n');
 
         document.getElementById('shareCopyLinkBtn').addEventListener('click', () => copyText(link, 'Shareable link copied!'));
@@ -1522,15 +1552,15 @@
         const lines = [
           'BEGIN:VCALENDAR',
           'VERSION:2.0',
-          'PRODID:-//TrailCraft Trips//EN',
+          'PRODID:-//ChSa Escapes//EN',
           'BEGIN:VEVENT',
-          `UID:${bookingId || trip.id || Date.now()}@trailcrafttrips`,
+          `UID:${bookingId || trip.id || Date.now()}@chsaescapes`,
           `DTSTAMP:${fmt(new Date())}`,
           `DTSTART:${fmt(start)}`,
           `DTEND:${fmt(end)}`,
           `SUMMARY:${trip.title}${bookingId ? ' (' + bookingId + ')' : ''}`,
           `LOCATION:${trip.pickupPoint || 'Bengaluru'}`,
-          `DESCRIPTION:${state.settings.companyName || 'TrailCraft Trips'} — ${trip.dates}`,
+          `DESCRIPTION:${state.settings.companyName || 'ChSa Escapes'} — ${trip.dates}`,
           'END:VEVENT',
           'END:VCALENDAR',
         ];
@@ -1769,7 +1799,7 @@
             <div class="flex items-start justify-between">
               <div>
                 <h3 class="text-lg font-extrabold text-slate-900">Monthly Photo Contest 🏆</h3>
-                <p class="text-xs text-slate-500">Top-voted #TrailCraftTrips entry wins 1 free weekend seat!</p>
+                <p class="text-xs text-slate-500">Top-voted #ChSaEscapes entry wins 1 free weekend seat!</p>
               </div>
               <button type="button" data-action="close-modal" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
@@ -1953,7 +1983,7 @@
         const schema = {
           '@context': 'https://schema.org',
           '@type': 'ItemList',
-          name: state.settings?.companyName || 'TrailCraft Trips',
+          name: state.settings?.companyName || 'ChSa Escapes',
           itemListElement: (state.trips || []).slice(0, 12).map((t, idx) => ({
             '@type': 'ListItem',
             position: idx + 1,
@@ -1998,7 +2028,7 @@
           }).catch(() => {});
         }
         if (cfg.telegramBotToken && cfg.telegramChatId) {
-          const text = `🔔 *${state.settings.companyName || 'TrailCraft Trips'}* — ${eventType}\n${Object.entries(payload).map(([k, v]) => `• ${k}: ${v}`).join('\n')}`;
+          const text = `🔔 *${state.settings.companyName || 'ChSa Escapes'}* — ${eventType}\n${Object.entries(payload).map(([k, v]) => `• ${k}: ${v}`).join('\n')}`;
           fetch(`https://api.telegram.org/bot${encodeURIComponent(cfg.telegramBotToken)}/sendMessage`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -3164,9 +3194,9 @@
                 <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
                   <div class="flex flex-col sm:flex-row sm:items-center gap-2">
                     <div class="flex-1">
-                      <label class="block text-xs font-bold text-slate-800 mb-1" for="coReferral">Referral Code <span class="text-slate-400 font-normal">(try TRAIL250 for ₹250 off)</span></label>
+                      <label class="block text-xs font-bold text-slate-800 mb-1" for="coReferral">Referral Code <span class="text-slate-400 font-normal">(try CHSA250 for ₹250 off)</span></label>
                       <div class="flex gap-2">
-                        <input id="coReferral" type="text" value="${escapeHtml(draft.referralInput || '')}" placeholder="e.g., TRAIL250"
+                        <input id="coReferral" type="text" value="${escapeHtml(draft.referralInput || '')}" placeholder="e.g., CHSA250"
                           class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono uppercase focus:outline-none focus:border-brand-500" />
                         <button type="button" id="applyReferralBtn" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0">
                           ${draft.referralApplied ? 'Applied ✓' : 'Apply'}
@@ -3369,7 +3399,7 @@
               render();
             } else {
               draft.referralApplied = false;
-              showToast('Invalid code. Try TRAIL250 or any friend’s booking referral code.', 'warning');
+              showToast('Invalid code. Try CHSA250 or any friend’s booking referral code.', 'warning');
             }
           });
         }
@@ -4478,8 +4508,8 @@
         if (!bar) return;
         const s = getSocials();
         const platforms = buildSocialPlatformList();
-        const handleText = s.instagramHandle || '@trailcrafttrips';
-        const hashtag = s.hashtag || '#TrailCraftTrips';
+        const handleText = s.instagramHandle || '@chsaescapes';
+        const hashtag = s.hashtag || '#ChSaEscapes';
         bar.innerHTML = `
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center gap-1.5 flex-nowrap overflow-x-auto pb-0.5">
@@ -4515,8 +4545,8 @@
         if (!slot) return;
         const s = getSocials();
         const platforms = buildSocialPlatformList();
-        const handleText = s.instagramHandle || '@trailcrafttrips';
-        const hashtag = s.hashtag || '#TrailCraftTrips';
+        const handleText = s.instagramHandle || '@chsaescapes';
+        const hashtag = s.hashtag || '#ChSaEscapes';
         slot.innerHTML = `
           <div class="space-y-3">
             <div class="flex items-center justify-between gap-2">
@@ -5982,7 +6012,7 @@
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1" for="setCompany">Company / Display Name <span class="text-rose-500">*</span></label>
                 <input id="setCompany" type="text" required value="${escapeHtml(state.settings.companyName)}"
-                  placeholder="e.g., TrailCraft Trips"
+                  placeholder="e.g., ChSa Escapes"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
               </div>
 
@@ -6054,7 +6084,7 @@
               </div>
               <div>
                 <label class="block font-semibold text-slate-600 mb-1">15-Min Call Link (Cal.com / Calendly)</label>
-                <input id="intCalendlyUrl" type="url" value="${escapeHtml(getIntegrations().calendlyUrl || '')}" placeholder="https://cal.com/trailcraft/15min" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                <input id="intCalendlyUrl" type="url" value="${escapeHtml(getIntegrations().calendlyUrl || '')}" placeholder="https://cal.com/chsaescapes/15min" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
               </div>
               <div class="sm:col-span-2">
                 <label class="block font-semibold text-slate-600 mb-1">Google Analytics 4 Measurement ID</label>
@@ -6091,11 +6121,11 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
                 <label class="block font-semibold text-slate-600 mb-1">Instagram Handle</label>
-                <input id="socIgHandle" type="text" value="${escapeHtml(getSocials().instagramHandle || '')}" placeholder="@trailcrafttrips" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                <input id="socIgHandle" type="text" value="${escapeHtml(getSocials().instagramHandle || '')}" placeholder="@chsaescapes" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
               </div>
               <div>
                 <label class="block font-semibold text-slate-600 mb-1">Brand Hashtag</label>
-                <input id="socHashtag" type="text" value="${escapeHtml(getSocials().hashtag || '')}" placeholder="#TrailCraftTrips" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                <input id="socHashtag" type="text" value="${escapeHtml(getSocials().hashtag || '')}" placeholder="#ChSaEscapes" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
               </div>
               <div>
                 <label class="block font-semibold text-slate-600 mb-1">Instagram URL</label>
@@ -6220,7 +6250,7 @@
             return;
           }
           if (!/^[\w.\-]{2,}@[a-zA-Z0-9.\-]{2,}$/.test(upiId)) {
-            errEl.textContent = 'Please enter a valid UPI ID (e.g., trailcraft@upi).';
+            errEl.textContent = 'Please enter a valid UPI ID (e.g., chsaescapes@upi).';
             errEl.classList.remove('hidden');
             return;
           }
@@ -6253,7 +6283,7 @@
             showToast('Add a Webhook URL or Telegram Bot details first.', 'warning');
             return;
           }
-          dispatchExternalAlert('test_ping', { message: 'Hello from TrailCraft Trips Admin!' });
+          dispatchExternalAlert('test_ping', { message: 'Hello from ChSa Escapes Admin!' });
           showToast('Test ping sent! Check your endpoint / Telegram.', 'success');
         });
         const vlBtn = document.getElementById('viewLeadsBtn');
@@ -6324,7 +6354,7 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `trailcraft-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.download = `chsa-escapes-backup-${new Date().toISOString().slice(0, 10)}.json`;
             document.body.appendChild(a); a.click(); document.body.removeChild(a);
             setTimeout(() => URL.revokeObjectURL(url), 1000);
             showToast('Full JSON backup downloaded!', 'success');
