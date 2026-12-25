@@ -363,6 +363,11 @@
         npsScores: 'trailcraft_nps_v1',
         liveStatus: 'trailcraft_live_status_v1',
         poll: 'trailcraft_poll_v1',
+        coupons: 'tasya_coupons_v1',
+        wishlist: 'tasya_wishlist_v1',
+        abandoned: 'tasya_abandoned_checkout_v1',
+        partnerClicks: 'tasya_partner_clicks_v1',
+        fleetUpdates: 'tasya_fleet_updates_v1',
       };
 
       const ADDON_OPTIONS = [
@@ -370,6 +375,7 @@
         { id: 'kayak', label: 'Kayaking / Water Sports Slot', price: 600 },
         { id: 'solo-tent', label: 'Solo Tent Upgrade', price: 800 },
         { id: 'insurance', label: 'Trip Medical & Gear Cover', price: 199 },
+        { id: 'plant-tree', label: 'Plant a Tree (Carbon Offset)', price: 99 },
       ];
 
       const DEPOSIT_PER_SEAT = 999;
@@ -750,6 +756,17 @@
         bookings: safeReadStorage(STORAGE_KEYS.bookings, []),
         subscribers: safeReadStorage(STORAGE_KEYS.subscribers, []),
         compareTripIds: [],
+        coupons: safeReadStorage(STORAGE_KEYS.coupons, [
+          { code: 'WEEKEND300', discount: 300, minSeats: 2, scope: 'india', expiry: '2027-06-30', maxUses: 50, used: 0 },
+          { code: 'INTL1000', discount: 1000, minSeats: 1, scope: 'international', expiry: '2027-12-31', maxUses: 30, used: 0 },
+        ]),
+        wishlist: safeReadStorage(STORAGE_KEYS.wishlist, []),
+        wishlistOnly: false,
+        abandonedCheckout: safeReadStorage(STORAGE_KEYS.abandoned, null),
+        partnerClicks: safeReadStorage(STORAGE_KEYS.partnerClicks, {}),
+        fleetUpdates: safeReadStorage(STORAGE_KEYS.fleetUpdates, [
+          { id: 'fl1', tripId: 'coorg-weekend', stop: 'Majestic Pickup', eta: 'On time — departs 9:30 PM', updatedAt: 'Updated by Captain' },
+        ]),
         visaChecked: safeReadStorage(STORAGE_KEYS.visaChecklist, {}),
         contestEntries: safeReadStorage(STORAGE_KEYS.photoContest, [
           { id: 'c1', handle: '@arjun.wanders', trip: 'Coorg Weekend Getaway', caption: 'Golden hour above the coffee clouds at Mandalpatti!', votes: 24, voted: false },
@@ -868,6 +885,11 @@
         safeWriteStorage(STORAGE_KEYS.npsScores, state.npsScores);
         safeWriteStorage(STORAGE_KEYS.liveStatus, state.liveStatus);
         safeWriteStorage(STORAGE_KEYS.poll, state.poll);
+        safeWriteStorage(STORAGE_KEYS.coupons, state.coupons);
+        safeWriteStorage(STORAGE_KEYS.wishlist, state.wishlist);
+        safeWriteStorage(STORAGE_KEYS.abandoned, state.abandonedCheckout);
+        safeWriteStorage(STORAGE_KEYS.partnerClicks, state.partnerClicks);
+        safeWriteStorage(STORAGE_KEYS.fleetUpdates, state.fleetUpdates);
       }
 
       // Ensure initial seed is saved on first visit
@@ -1006,13 +1028,292 @@
         return 0;
       }
 
+      function findDynamicCoupon(code, trip, seats) {
+        const c = String(code || '').trim().toUpperCase();
+        if (!c) return null;
+        const cp = (state.coupons || []).find(x => String(x.code || '').toUpperCase() === c);
+        if (!cp) return null;
+        const today = new Date().toISOString().slice(0, 10);
+        if (cp.expiry && cp.expiry < today) return { error: `Coupon ${c} expired on ${cp.expiry}.` };
+        if (cp.maxUses && Number(cp.used || 0) >= Number(cp.maxUses)) return { error: `Coupon ${c} has reached max redemptions.` };
+        if (seats && Number(seats) < Number(cp.minSeats || 1)) return { error: `Coupon ${c} requires at least ${cp.minSeats} seat(s).` };
+        if (trip && cp.scope && cp.scope !== 'all') {
+          const isIntl = isInternationalTrip(trip);
+          if (cp.scope === 'international' && !isIntl) return { error: `Coupon ${c} is valid only for International trips.` };
+          if (cp.scope === 'india' && isIntl) return { error: `Coupon ${c} is valid only for India trips.` };
+        }
+        return { coupon: cp, discount: Math.max(0, Number(cp.discount) || 0) };
+      }
+
       function isValidReferralCode(code) {
         const c = String(code || '').trim().toUpperCase();
         if (!c) return false;
         if (c === 'TASYA250' || c === 'CHSA250' || c === 'TRAIL250' || c === 'CREW250') return true;
+        if ((state.coupons || []).some(x => String(x.code || '').toUpperCase() === c)) return true;
         if (state.vouchers.some(v => v.code.toUpperCase() === c && !v.used)) return true;
         if (state.ambassadors.some(a => a.code.toUpperCase() === c)) return true;
         return state.bookings.some(b => (b.referralCode || '').toUpperCase() === c);
+      }
+
+      function getEcoSavingsKg(trip) {
+        if (!trip) return 0;
+        const id = (trip.id || '').toLowerCase();
+        if (isInternationalTrip(trip)) return 0;
+        if (id.includes('goa') || id.includes('varkala') || id.includes('munnar')) return 48;
+        if (id.includes('pondicherry') || id.includes('ooty') || id.includes('wayanad') || id.includes('hampi') || id.includes('dandeli')) return 36;
+        return 28; // Coorg, Chikmagalur, Sakleshpur, Gokarna
+      }
+
+      function getTripPlaylistUrl(trip) {
+        const q = isInternationalTrip(trip)
+          ? `${trip.title} road trip travel playlist`
+          : 'Indian road trip weekend getaway Hindi Kannada playlist';
+        return `https://open.spotify.com/search/${encodeURIComponent(q)}`;
+      }
+
+      function downloadOfflineTripPacket(tripId) {
+        const trip = getTripById(tripId);
+        if (!trip) return;
+        const packing = (typeof getPackingListForTrip === 'function' ? getPackingListForTrip(trip) : [
+          'Government photo ID / Passport', 'Light jacket & comfortable shoes', 'Water bottle & power bank', 'Personal meds & sunscreen', 'Cash for local stalls'
+        ]);
+        const packetHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(trip.title)} — Offline Trip Packet | Tasya Trips</title>
+<style>body{font-family:system-ui,-apple-system,sans-serif;max-width:720px;margin:0 auto;padding:24px;color:#0f172a;line-height:1.5}h1{margin:0 0 6px;color:#0f766e}h2{margin:20px 0 8px;font-size:15px;border-bottom:1px solid #e2e8f0;padding-bottom:4px}.tag{display:inline-block;background:#f0fdfa;color:#115e59;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}.box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px 16px;margin:10px 0}ul{margin:6px 0;padding-left:20px}@media print{.noprint{display:none}}</style></head>
+<body><p class="noprint" style="text-align:right"><button onclick="window.print()" style="padding:8px 14px;background:#0d9488;color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer">Print / Save PDF</button></p>
+<span class="tag">Tasya Trips • Offline Packet</span>
+<h1>${escapeHtml(trip.title)}</h1>
+<p><strong>Dates:</strong> ${escapeHtml(trip.dates)}<br><strong>Pickup:</strong> ${escapeHtml(trip.pickupPoint)}<br><strong>Price:</strong> ${formatINR(trip.price)} per person</p>
+<h2>Overview</h2><div class="box">${escapeHtml(trip.description || 'Curated Tasya Trips escape. Take the trip. We\'ll hold the map.')}</div>
+<h2>Itinerary / Highlights</h2><ul>${(trip.highlights || trip.inclusions || ['Curated stay & local sightseeing', 'Guided experiences & group captain', 'Comfortable AC transport']).map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>
+<h2>Packing Checklist</h2><ul>${(Array.isArray(packing) ? packing : []).map(x => `<li>&#9744; ${escapeHtml(typeof x === 'string' ? x : (x.label || x.item || ''))}</li>`).join('')}</ul>
+<h2>Emergency &amp; Support</h2><div class="box">National Emergency: <strong>112</strong> • Ambulance: <strong>108</strong> • Tourist Helpline (India): <strong>1363</strong><br>Support: ${escapeHtml(getSocials().email || 'hello@tasyatrips.in')} • ${escapeHtml(getSocials().instagramHandle || '@tasyatrips')}</div>
+<p style="font-size:11px;color:#64748b;margin-top:24px">Take the trip. We'll hold the map. — Tasya Trips</p></body></html>`;
+        downloadTextFile(`${trip.id}-offline-packet.html`, packetHtml, 'text/html;charset=utf-8');
+        showToast('Offline Trip Packet downloaded!', 'success');
+      }
+
+      const LOCAL_PARTNERS = [
+        { id: 'p1', name: 'Wildcraft Gear Rental — Indiranagar', category: 'Gear Rental', region: 'Bengaluru / Treks', perk: '10% off backpacks & trekking poles', url: 'https://www.google.com/maps/search/trekking+gear+rental+Indiranagar+Bengaluru' },
+        { id: 'p2', name: 'Coorg Mist Estate Homestay', category: 'Homestay', region: 'Coorg & Sakleshpur', perk: 'Complimentary filter coffee & bonfire', url: 'https://www.google.com/maps/search/estate+homestay+Madikeri+Coorg' },
+        { id: 'p3', name: 'Zostel / Coastal Hostel Collective', category: 'Stay Partner', region: 'Gokarna & Varkala', perk: 'Early check-in subject to availability', url: 'https://www.google.com/maps/search/beach+hostel+Gokarna' },
+        { id: 'p4', name: 'Third Wave / Local Roaster Pitstops', category: 'Café Pitstop', region: 'Chikmagalur & Ooty', perk: 'Fast highway breakfast pickups', url: 'https://www.google.com/maps/search/coffee+roasters+Chikmagalur' },
+        { id: 'p5', name: 'Scooter & Surf Shop Collective', category: 'Local Rental', region: 'Bali / Goa / Pondicherry', perk: 'Helmet + phone mount included', url: 'https://www.google.com/maps/search/scooter+rental+Canggu+Bali' },
+      ];
+
+      function openPartnersModal() {
+        openModal(`
+          <div class="p-5 sm:p-6 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">Local Partners &amp; Homestay Directory</h3>
+                <p class="text-xs text-slate-500">Trusted cafés, homestays, and gear rentals curated by Tasya Trips.</p>
+              </div>
+              <button type="button" data-action="close-modal" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="space-y-2.5 max-h-96 overflow-y-auto">
+              ${LOCAL_PARTNERS.map(p => `
+                <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 text-[10px] font-bold">${escapeHtml(p.category)}</span>
+                      <span class="text-[10px] font-semibold text-slate-500">${escapeHtml(p.region)}</span>
+                    </div>
+                    <div class="text-sm font-bold text-slate-900 mt-1">${escapeHtml(p.name)}</div>
+                    <div class="text-[11px] text-slate-600">${escapeHtml(p.perk)}</div>
+                  </div>
+                  <a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" data-partner-click="${escapeHtml(p.id)}"
+                    class="px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shrink-0">Visit</a>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `, 'max-w-lg');
+        document.querySelectorAll('[data-partner-click]').forEach(a => {
+          a.addEventListener('click', () => {
+            const id = a.getAttribute('data-partner-click');
+            state.partnerClicks[id] = (Number(state.partnerClicks[id]) || 0) + 1;
+            safeWriteStorage(STORAGE_KEYS.partnerClicks, state.partnerClicks);
+          });
+        });
+        refreshIcons();
+      }
+
+      function openTrekReadinessModal() {
+        openModal(`
+          <div class="p-5 sm:p-6 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">Trek Fitness &amp; Altitude Readiness</h3>
+                <p class="text-xs text-slate-500">Check your readiness for Mullayanagiri, Kolukkumalai, or Gokarna coastal trails.</p>
+              </div>
+              <button type="button" data-action="close-modal" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="space-y-3 text-xs">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Target Trek Difficulty</label>
+                <select id="trDiff" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white">
+                  <option value="easy">Easy Coastal / Heritage (Gokarna, Hampi)</option>
+                  <option value="moderate" selected>Moderate Hills (Coorg, Chikmagalur, Wayanad)</option>
+                  <option value="challenging">Challenging Peak (Kolukkumalai, Mullayanagiri)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Weekly Cardio / Walking Habit</label>
+                <select id="trCardio" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white">
+                  <option value="1">Minimal (under 1 hr/week)</option>
+                  <option value="2" selected>Moderate (2–3 hrs/week)</option>
+                  <option value="3">Active (4+ hrs/week / running / gym)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Past Trekking Experience</label>
+                <select id="trExp" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white">
+                  <option value="1">First-timer</option>
+                  <option value="2" selected>1–3 day hikes done</option>
+                  <option value="3">4+ treks or high-altitude done</option>
+                </select>
+              </div>
+              <button type="button" id="trCalcBtn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Calculate Readiness Score</button>
+              <div id="trResult" class="hidden p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-950 space-y-1.5"></div>
+            </div>
+          </div>
+        `, 'max-w-md');
+        document.getElementById('trCalcBtn').addEventListener('click', () => {
+          const diff = document.getElementById('trDiff').value;
+          const cardio = Number(document.getElementById('trCardio').value);
+          const exp = Number(document.getElementById('trExp').value);
+          const req = diff === 'challenging' ? 5 : diff === 'moderate' ? 4 : 2;
+          const score = Math.min(100, Math.round(((cardio + exp) / (req + 1)) * 88));
+          const level = score >= 80 ? 'Ready to Roll!' : score >= 60 ? 'Almost There — Light Prep' : 'Build Base Stamina First';
+          const plan = score >= 80
+            ? 'Keep up 30-min brisk walks and break in your trek shoes 3 days before departure.'
+            : '2-week plan: 3x/week brisk incline walk (35 mins), 2x/week squats & calf raises, hydrate 3L/day prior to boarding.';
+          const res = document.getElementById('trResult');
+          res.innerHTML = `<div class="text-sm font-extrabold">${score}% — ${level}</div><p class="text-[11px] leading-relaxed">${plan}</p>`;
+          res.classList.remove('hidden');
+        });
+        refreshIcons();
+      }
+
+      function openReelStoryboardModal() {
+        openModal(`
+          <div class="p-5 sm:p-6 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">Smart Photo-to-Reel Storyboard</h3>
+                <p class="text-xs text-slate-500">Turn your trip highlights into a 20-second Instagram Reel script.</p>
+              </div>
+              <button type="button" data-action="close-modal" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="space-y-3 text-xs">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Trip / Destination</label>
+                <input id="rsDest" type="text" value="Coorg Weekend Getaway" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Best Moment</label>
+                <input id="rsMoment" type="text" value="Misty sunrise viewpoint with hot filter coffee" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Reel Vibe</label>
+                <select id="rsVibe" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">
+                  <option value="Cinematic & Calm">Cinematic &amp; Calm (lo-fi / acoustic)</option>
+                  <option value="Fast Beat-Sync">Fast Beat-Sync (upbeat travel drop)</option>
+                  <option value="POV Storytelling">POV Storytelling (voiceover + ambient)</option>
+                </select>
+              </div>
+              <button type="button" id="rsGenBtn" class="w-full py-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-bold">Generate Reel Script</button>
+              <div id="rsOutput" class="hidden space-y-2">
+                <pre id="rsText" class="whitespace-pre-wrap p-3 rounded-2xl bg-slate-900 text-slate-100 text-[11px] font-mono leading-relaxed"></pre>
+                <button type="button" id="rsCopyBtn" class="w-full py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 font-bold text-slate-800">Copy Script &amp; Hashtags</button>
+              </div>
+            </div>
+          </div>
+        `, 'max-w-md');
+        document.getElementById('rsGenBtn').addEventListener('click', () => {
+          const dest = document.getElementById('rsDest').value.trim() || 'Tasya Trip';
+          const moment = document.getElementById('rsMoment').value.trim() || 'golden hour views';
+          const vibe = document.getElementById('rsVibe').value;
+          const script = [
+            `REEL SCRIPT: ${dest} (${vibe})`,
+            `0–2s HOOK: Text on screen: "POV: You left Bengaluru Friday night and woke up to this"`,
+            `2–6s TRANSIT: Window shot / Tempo Traveller road curve / coffee pitstop`,
+            `6–12s HIGHLIGHT: Slow-mo clip of ${moment}`,
+            `12–17s SQUAD: Quick 3-clip montage (laughing, food spread, viewpoint wave)`,
+            `17–20s OUTRO: Sunset silhouette + "Take the trip. We'll hold the map."`,
+            ``,
+            `CAPTION: Needed this reset more than I knew. ${dest} with the crew!`,
+            `#TasyaTrips ${getSocials().instagramHandle || '@tasyatrips'} #TravelReels #WeekendEscape #TravelIndia`
+          ].join('\n');
+          document.getElementById('rsText').textContent = script;
+          document.getElementById('rsOutput').classList.remove('hidden');
+          document.getElementById('rsCopyBtn').onclick = () => copyTextToClipboard(script, 'Reel script copied!');
+        });
+        refreshIcons();
+      }
+
+      const PHRASEBOOKS = {
+        Kannada: { tip: 'Tipping: 5–10% at sit-down restaurants; round up autos.', phrases: [['Hello / Namaste', 'Namaskara'], ['How much?', 'Eshtu?'], ['Thank you', 'Dhanyavadagalu'], ['Where is...?', '...elli ide?'], ['Water please', 'Neeru kodi']] },
+        Malayalam: { tip: 'Tipping: Round up small bills; ₹50–₹100 for local guides.', phrases: [['Hello', 'Namaskaram'], ['How much?', 'Ethra aanu?'], ['Thank you', 'Nanni'], ['Water please', 'Vellam tharamo?'], ['Very good', 'Nallathaanu']] },
+        Tamil: { tip: 'Tipping: 5–10% at restaurants when service charge isn\'t included.', phrases: [['Hello', 'Vanakkam'], ['How much?', 'Evvalavu?'], ['Thank you', 'Nandri'], ['Water please', 'Thanni kudunga'], ['Let\'s go', 'Polama']] },
+        Indonesian: { tip: 'Tipping: Round up taxis; 5–10% at cafés if no service fee.', phrases: [['Hello', 'Halo / Selamat pagi'], ['How much?', 'Berapa harganya?'], ['Thank you', 'Terima kasih'], ['Delicious', 'Enak sekali'], ['Help', 'Tolong']] },
+        Vietnamese: { tip: 'Tipping: Optional at street stalls; 5–10% at tourist restaurants.', phrases: [['Hello', 'Xin chào'], ['How much?', 'Bao nhiêu tiền?'], ['Thank you', 'Cảm ơn'], ['Too spicy', 'Cay quá'], ['Bill please', 'Tính tiền']] },
+        Thai: { tip: 'Tipping: Keep the coins / 20–50 THB for drivers and massages.', phrases: [['Hello', 'Sawasdee (krub/ka)'], ['How much?', 'Tao rai?'], ['Thank you', 'Khob khun'], ['Not spicy', 'Mai phet'], ['Check bill', 'Check bin']] },
+        Arabic: { tip: 'Tipping: 10–15% in Dubai dining; 5–10 AED for bellboys/valet.', phrases: [['Hello', 'Marhaba / Salam'], ['How much?', 'Bikam?'], ['Thank you', 'Shukran'], ['Yes / No', 'Na\'am / La'], ['Excuse me', 'Law samaht']] },
+      };
+
+      function openPhrasebookModal() {
+        const langs = Object.keys(PHRASEBOOKS);
+        let active = langs[0];
+        openModal(`
+          <div class="p-5 sm:p-6 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">Local Phrasebook &amp; Tipping Guide</h3>
+                <p class="text-xs text-slate-500">Quick essentials for India weekends &amp; international escapes.</p>
+              </div>
+              <button type="button" data-action="close-modal" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div id="pbTabs" class="flex flex-wrap gap-1.5"></div>
+            <div id="pbContent" class="space-y-2.5"></div>
+          </div>
+        `, 'max-w-lg');
+        const renderPb = () => {
+          document.getElementById('pbTabs').innerHTML = langs.map(l => `
+            <button type="button" data-pb-lang="${l}" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors ${active === l ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${l}</button>
+          `).join('');
+          const d = PHRASEBOOKS[active];
+          document.getElementById('pbContent').innerHTML = `
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-medium">${escapeHtml(d.tip)}</div>
+            <div class="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
+              ${d.phrases.map(([en, loc]) => `
+                <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs bg-white">
+                  <span class="text-slate-600">${escapeHtml(en)}</span>
+                  <span class="font-bold text-slate-900">${escapeHtml(loc)}</span>
+                </div>
+              `).join('')}
+            </div>
+          `;
+          document.querySelectorAll('[data-pb-lang]').forEach(btn => {
+            btn.addEventListener('click', () => { active = btn.getAttribute('data-pb-lang'); renderPb(); });
+          });
+        };
+        renderPb();
+        refreshIcons();
+      }
+
+      function toggleWishlistTrip(tripId) {
+        if (!Array.isArray(state.wishlist)) state.wishlist = [];
+        const idx = state.wishlist.indexOf(tripId);
+        if (idx >= 0) {
+          state.wishlist.splice(idx, 1);
+          showToast('Removed from Wishlist.', 'info');
+        } else {
+          state.wishlist.push(tripId);
+          showToast('Saved to Wishlist! We\'ll alert you if seats drop low.', 'success');
+        }
+        persistAll();
+        render();
       }
 
       function getConfirmedTripsCountByPhone(phone) {
@@ -1900,6 +2201,7 @@
                     <th class="py-2 px-2">Trip</th>
                     <th class="py-2 px-2">Seats</th>
                     <th class="py-2 px-2">Bus / Room / Meal</th>
+                    <th class="py-2 px-2">Docs</th>
                     <th class="py-2 px-2">Status</th>
                   </tr>
                 </thead>
@@ -1910,6 +2212,7 @@
                       <td class="py-2 px-2">${escapeHtml(b.tripTitle)}</td>
                       <td class="py-2 px-2 font-bold">${b.seats}</td>
                       <td class="py-2 px-2 text-slate-600">${escapeHtml([b.seatPref, b.roomPref, b.mealPref].filter(Boolean).join(' / ') || 'Standard')}</td>
+                      <td class="py-2 px-2 text-[10px] font-bold">${[b.docGovId ? 'ID✓' : 'ID-', b.docPassport ? 'PP✓' : 'PP-', b.docWaiver ? 'W✓' : 'W-'].join(' ')}</td>
                       <td class="py-2 px-2"><span class="px-2 py-0.5 rounded-full ${b.status === 'Confirmed' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'} font-bold">${escapeHtml(b.status)}</span></td>
                     </tr>
                   `).join('')}
@@ -2485,6 +2788,7 @@
                         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900/80 text-white backdrop-blur">${computeTripMatchScore(trip)}% Match</span>
                       </div>
                       <div class="absolute top-3.5 right-3.5 flex items-center gap-1.5">
+                        <button type="button" data-wishlist-trip="${escapeHtml(trip.id)}" title="Save to Wishlist" class="p-1.5 rounded-full shadow-sm transition-colors ${(state.wishlist || []).includes(trip.id) ? 'bg-rose-500 text-white' : 'bg-white/95 hover:bg-white text-slate-700'}"><i data-lucide="heart" class="w-3.5 h-3.5 ${(state.wishlist || []).includes(trip.id) ? 'fill-current' : ''}"></i></button>
                         <button type="button" data-compare-trip="${escapeHtml(trip.id)}" title="Compare Trip"
                           class="px-2.5 py-1.5 rounded-full text-[11px] font-bold shadow-sm flex items-center gap-1 transition-colors ${state.compareTripIds.includes(trip.id) ? 'bg-brand-600 text-white' : 'bg-white/95 hover:bg-white text-slate-800'}">
                           <i data-lucide="columns-2" class="w-3 h-3"></i>
@@ -2602,6 +2906,26 @@
                       <i data-lucide="car" class="w-4 h-4 text-orange-600"></i>
                       Fuel Splitter
                     </button>
+                    <button type="button" id="openPartnersBtn"
+                      class="p-2.5 rounded-xl bg-lime-50 hover:bg-lime-100 border border-lime-200 text-lime-900 text-xs font-bold flex flex-col items-center gap-1 transition-colors">
+                      <i data-lucide="store" class="w-4 h-4 text-lime-700"></i>
+                      Local Partners
+                    </button>
+                    <button type="button" id="openTrekReadyBtn"
+                      class="p-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-xs font-bold flex flex-col items-center gap-1 transition-colors">
+                      <i data-lucide="mountain" class="w-4 h-4 text-emerald-700"></i>
+                      Trek Readiness
+                    </button>
+                    <button type="button" id="openReelScriptBtn"
+                      class="p-2.5 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-900 text-xs font-bold flex flex-col items-center gap-1 transition-colors">
+                      <i data-lucide="clapperboard" class="w-4 h-4 text-pink-600"></i>
+                      Reel Script
+                    </button>
+                    <button type="button" id="openPhrasebookBtn"
+                      class="p-2.5 rounded-xl bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 text-cyan-900 text-xs font-bold flex flex-col items-center gap-1 transition-colors">
+                      <i data-lucide="languages" class="w-4 h-4 text-cyan-700"></i>
+                      Phrasebook
+                    </button>
                     <button type="button" id="openFeedbackBtn"
                       class="col-span-2 p-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-900 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors">
                       <i data-lucide="message-square-heart" class="w-4 h-4 text-teal-600"></i>
@@ -2675,6 +2999,12 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
           });
         });
+        root.querySelectorAll('[data-wishlist-trip]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleWishlistTrip(btn.getAttribute('data-wishlist-trip'));
+          });
+        });
         root.querySelectorAll('[data-compare-trip]').forEach(btn => {
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -2708,6 +3038,14 @@
         if (leadBtn) leadBtn.addEventListener('click', openCustomLeadModal);
         const carBtn = document.getElementById('openCarpoolCalcBtn');
         if (carBtn) carBtn.addEventListener('click', openCarpoolModal);
+        const prtBtn = document.getElementById('openPartnersBtn');
+        if (prtBtn) prtBtn.addEventListener('click', openPartnersModal);
+        const trkBtn = document.getElementById('openTrekReadyBtn');
+        if (trkBtn) trkBtn.addEventListener('click', openTrekReadinessModal);
+        const rlBtn = document.getElementById('openReelScriptBtn');
+        if (rlBtn) rlBtn.addEventListener('click', openReelStoryboardModal);
+        const pbBtn = document.getElementById('openPhrasebookBtn');
+        if (pbBtn) pbBtn.addEventListener('click', openPhrasebookModal);
         const fbBtn = document.getElementById('openFeedbackBtn');
         if (fbBtn) fbBtn.addEventListener('click', openFeedbackModal);
         const pcBtn = document.getElementById('openPhotoContestBtn');
@@ -2745,11 +3083,21 @@
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
                 Back to All Trips
               </button>
-              <button type="button" id="detailShareBtn"
+              <div class="flex flex-wrap items-center gap-2">
+                <a href="${escapeHtml(getTripPlaylistUrl(trip))}" target="_blank" rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-xs font-semibold text-emerald-800 transition-colors">
+                  <i data-lucide="music" class="w-3.5 h-3.5"></i>Playlist
+                </a>
+                <button type="button" id="detailOfflinePacketBtn"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 transition-colors">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>Offline Packet
+                </button>
+                ${getEcoSavingsKg(trip) > 0 ? `<span class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-lime-50 border border-lime-200 text-[11px] font-bold text-lime-800"><i data-lucide="leaf" class="w-3.5 h-3.5"></i>Saves ~${getEcoSavingsKg(trip)} kg CO₂</span>` : ''}
+                <button type="button" id="detailShareBtn" 
                 class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-xs transition-colors">
                 <i data-lucide="share-2" class="w-3.5 h-3.5 text-brand-600"></i>
                 Share Card
-              </button>
+              </button></div>
             </div>
 
             <!-- Hero Cover Card -->
@@ -3001,6 +3349,8 @@
           window.scrollTo({ top: 0, behavior: 'smooth' });
         });
         document.getElementById('detailShareBtn').addEventListener('click', () => openShareModal(trip.id));
+        const opBtn = document.getElementById('detailOfflinePacketBtn');
+        if (opBtn) opBtn.addEventListener('click', () => downloadOfflineTripPacket(trip.id));
         const joinBtn = document.getElementById('joinBookNowBtn');
         if (joinBtn && !isSoldOut) {
           joinBtn.addEventListener('click', () => {
@@ -3177,7 +3527,8 @@
         const rawBase = trip.price * draft.seats;
         const squadPerSeat = getSquadDiscountPerSeat(draft.seats);
         const squadDiscount = squadPerSeat * draft.seats;
-        const referralDiscount = draft.referralApplied ? REFERRAL_DISCOUNT : 0;
+        const dynCouponMatch = draft.referralApplied ? findDynamicCoupon(draft.referralInput, trip, draft.seats) : null;
+        const referralDiscount = draft.referralApplied ? (dynCouponMatch && dynCouponMatch.coupon ? dynCouponMatch.discount : REFERRAL_DISCOUNT) : 0;
         const completedCount = getConfirmedTripsCountByPhone(draft.phone);
         const loyaltyEligible = completedCount >= LOYALTY_TARGET;
         const loyaltyDiscount = loyaltyEligible && draft.useLoyalty ? LOYALTY_REWARD : 0;
@@ -3502,7 +3853,13 @@
           window.scrollTo({ top: 0, behavior: 'smooth' });
         });
 
-        document.getElementById('coName').addEventListener('input', e => { draft.customerName = e.target.value; });
+        const saveAbandoned = () => {
+          if (draft.customerName || draft.phone) {
+            state.abandonedCheckout = { tripId: trip.id, name: draft.customerName || '', phone: draft.phone || '', seats: draft.seats || 1, savedAt: Date.now() };
+            safeWriteStorage(STORAGE_KEYS.abandoned, state.abandonedCheckout);
+          }
+        };
+        document.getElementById('coName').addEventListener('input', e => { draft.customerName = e.target.value; saveAbandoned(); });
         document.getElementById('coPhone').addEventListener('input', e => { draft.phone = e.target.value; });
         document.getElementById('coEmail').addEventListener('input', e => { draft.email = e.target.value; });
         const refInput = document.getElementById('coReferral');
@@ -3510,13 +3867,25 @@
         const applyRefBtn = document.getElementById('applyReferralBtn');
         if (applyRefBtn) {
           applyRefBtn.addEventListener('click', () => {
+            const dyn = findDynamicCoupon(draft.referralInput, trip, draft.seats);
+            if (dyn && dyn.error) {
+              draft.referralApplied = false;
+              showToast(dyn.error, 'warning');
+              return;
+            }
+            if (dyn && dyn.coupon) {
+              draft.referralApplied = true;
+              showToast(`Coupon ${dyn.coupon.code} applied! ₹${dyn.discount} discount added.`, 'success');
+              render();
+              return;
+            }
             if (isValidReferralCode(draft.referralInput)) {
               draft.referralApplied = true;
               showToast(`Referral code applied! ₹${REFERRAL_DISCOUNT} discount added.`, 'success');
               render();
             } else {
               draft.referralApplied = false;
-              showToast('Invalid code. Try TASYA250 or any friend’s booking referral code.', 'warning');
+              showToast('Invalid code. Try TASYA250, WEEKEND300, or INTL1000.', 'warning');
             }
           });
         }
@@ -3845,6 +4214,12 @@
             createdAt: new Date().toISOString(),
           };
 
+          state.abandonedCheckout = null;
+          if (draft.referralApplied && draft.referralInput) {
+            const cCode = String(draft.referralInput).trim().toUpperCase();
+            const cp = (state.coupons || []).find(x => String(x.code || '').toUpperCase() === cCode);
+            if (cp) cp.used = (Number(cp.used) || 0) + 1;
+          }
           state.bookings.unshift(newBooking);
           persistAll();
           dispatchExternalAlert('new_booking', {
@@ -4062,6 +4437,21 @@
                 <p class="text-xs sm:text-sm text-slate-500 mt-1">Enter your Booking ID (e.g. TRP-2612-XXXX) or phone number to see live verification status.</p>
               </div>
 
+              ${(state.fleetUpdates || []).length > 0 ? `
+                <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 space-y-2 text-xs">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-sky-900 flex items-center gap-1.5"><i data-lucide="bus" class="w-4 h-4 text-sky-600"></i>Live Fleet &amp; Pickup Status</span>
+                    <button type="button" id="refreshFleetStatusBtn" class="text-[11px] font-bold text-sky-700 hover:underline">Refresh</button>
+                  </div>
+                  ${(state.fleetUpdates || []).slice(0, 3).map(u => {
+                    const tr = getTripById(u.tripId);
+                    return `<div class="p-2 rounded-xl bg-white border border-sky-100 flex items-center justify-between gap-2">
+                      <div><strong>${escapeHtml(tr ? tr.title : u.tripId)}</strong> • ${escapeHtml(u.stop)}<br><span class="text-slate-600">${escapeHtml(u.eta)}</span></div>
+                      <span class="text-[10px] text-slate-400 shrink-0">${escapeHtml(u.updatedAt || 'Just now')}</span>
+                    </div>`;
+                  }).join('')}
+                </div>
+              ` : ''}
               <form id="statusLookupForm" class="flex flex-col sm:flex-row gap-2.5">
                 <input id="statusQueryInput" type="text" value="${escapeHtml(state.statusQuery)}"
                   placeholder="Booking ID or 10-digit Phone Number"
@@ -4138,6 +4528,12 @@
           </div>
         `;
 
+        const rfsBtn = document.getElementById('refreshFleetStatusBtn');
+        if (rfsBtn) rfsBtn.addEventListener('click', () => {
+          state.fleetUpdates = safeReadStorage(STORAGE_KEYS.fleetUpdates, state.fleetUpdates || []);
+          showToast('Fleet status refreshed.', 'info');
+          render();
+        });
         document.getElementById('statusBackBtn').addEventListener('click', () => {
           state.customerView = 'gallery';
           render();
@@ -5432,6 +5828,18 @@
                                   }">
                                   ${b.boarded ? 'Boarded ✓' : 'Check-In'}
                                 </button>
+                                <button type="button" data-doc-toggle="govId" data-booking-id="${escapeHtml(b.id)}"
+                                  class="px-2 py-1 rounded-lg border text-[10px] font-bold ${b.docGovId ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+                                  ID${b.docGovId ? '✓' : ''}
+                                </button>
+                                <button type="button" data-doc-toggle="passport" data-booking-id="${escapeHtml(b.id)}"
+                                  class="px-2 py-1 rounded-lg border text-[10px] font-bold ${b.docPassport ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+                                  PP${b.docPassport ? '✓' : ''}
+                                </button>
+                                <button type="button" data-doc-toggle="waiver" data-booking-id="${escapeHtml(b.id)}"
+                                  class="px-2 py-1 rounded-lg border text-[10px] font-bold ${b.docWaiver ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+                                  W${b.docWaiver ? '✓' : ''}
+                                </button>
                               ` : ''}
                               <a href="${escapeHtml(waHref)}" target="_blank" rel="noopener noreferrer" title="Send WhatsApp confirmation"
                                  class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold inline-flex items-center gap-1 transition-colors">
@@ -6253,6 +6661,76 @@
             </div>
           </form>
 
+          <!-- Dynamic Coupon Builder -->
+          <div class="bg-white rounded-2xl border border-emerald-200 shadow-sm p-5 sm:p-6 space-y-4 max-w-2xl mt-5">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <i data-lucide="ticket-percent" class="w-4 h-4 text-emerald-600"></i>
+              Dynamic Group Coupon Builder
+            </h3>
+            <form id="adminCouponForm" class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs">
+              <input id="cpCode" type="text" required placeholder="CODE" class="col-span-2 px-3 py-2 rounded-xl border border-slate-200 font-mono uppercase" />
+              <input id="cpDisc" type="number" required min="50" placeholder="₹ Off" class="px-3 py-2 rounded-xl border border-slate-200" />
+              <input id="cpMinSeats" type="number" min="1" value="1" placeholder="Min Seats" class="px-3 py-2 rounded-xl border border-slate-200" />
+              <select id="cpScope" class="px-2 py-2 rounded-xl border border-slate-200 bg-white">
+                <option value="all">All</option>
+                <option value="india">India</option>
+                <option value="international">Intl</option>
+              </select>
+              <button type="submit" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Add</button>
+              <input id="cpExpiry" type="date" value="2027-06-30" class="col-span-3 px-3 py-2 rounded-xl border border-slate-200" />
+              <input id="cpMaxUses" type="number" min="1" value="50" placeholder="Max uses" class="col-span-3 px-3 py-2 rounded-xl border border-slate-200" />
+            </form>
+            <div class="space-y-1.5 text-xs">
+              ${(state.coupons || []).map((c, idx) => `
+                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                  <div><strong class="font-mono">${escapeHtml(c.code)}</strong> — ₹${c.discount} off • ${c.scope} • min ${c.minSeats} seat(s) • exp ${escapeHtml(c.expiry || '—')} • used ${c.used || 0}/${c.maxUses || '∞'}</div>
+                  <button type="button" data-del-coupon="${idx}" class="text-rose-600 font-bold hover:underline">Delete</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- WhatsApp Broadcast Message Composer -->
+          <div class="bg-white rounded-2xl border border-green-200 shadow-sm p-5 sm:p-6 space-y-3 max-w-2xl mt-5">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <i data-lucide="megaphone" class="w-4 h-4 text-green-600"></i>
+              WhatsApp Broadcast Composer
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <select id="waBcTrip" class="px-3 py-2 rounded-xl border border-slate-200 bg-white">
+                ${state.trips.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.title)}</option>`).join('')}
+              </select>
+              <select id="waBcTpl" class="px-3 py-2 rounded-xl border border-slate-200 bg-white">
+                <option value="low">Seats Almost Full</option>
+                <option value="remind">Boarding Reminder (T-24h)</option>
+                <option value="weather">Weather Update</option>
+                <option value="photos">Post-Trip Photo Drop</option>
+              </select>
+            </div>
+            <textarea id="waBcPreview" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono"></textarea>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="waBcCopyBtn" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold">Copy Message</button>
+              <a id="waBcOpenLink" href="#" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold inline-flex items-center gap-1.5">Open WhatsApp</a>
+            </div>
+          </div>
+
+          <!-- Live Fleet / Pickup Status Updater -->
+          <div class="bg-white rounded-2xl border border-sky-200 shadow-sm p-5 sm:p-6 space-y-3 max-w-2xl mt-5">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <i data-lucide="bus" class="w-4 h-4 text-sky-600"></i>
+              Live Fleet / Pickup Status Updater
+            </h3>
+            <form id="adminFleetForm" class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+              <select id="flTrip" class="px-3 py-2 rounded-xl border border-slate-200 bg-white">
+                ${state.trips.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.title)}</option>`).join('')}
+              </select>
+              <input id="flStop" type="text" required placeholder="Stop (e.g. Silk Board)" class="px-3 py-2 rounded-xl border border-slate-200" />
+              <input id="flEta" type="text" required placeholder="ETA (e.g. 15 mins away)" class="px-3 py-2 rounded-xl border border-slate-200" />
+              <button type="submit" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold">Post ETA</button>
+            </form>
+            <div class="text-[11px] text-slate-500">Partner directory clicks tracked: <strong>${Object.values(state.partnerClicks || {}).reduce((a, b) => a + Number(b || 0), 0)}</strong> total click(s).</div>
+          </div>
+
           <!-- Social Handles & Community Editor -->
           <form id="adminSocialsForm" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4 max-w-2xl mt-5">
             <div class="flex items-start justify-between gap-2">
@@ -6442,6 +6920,74 @@
           downloadTextFile('robots.txt', buildRobotsTxt(), 'text/plain;charset=utf-8');
           showToast('Downloaded robots.txt', 'success');
         });
+        const cpForm = document.getElementById('adminCouponForm');
+        if (cpForm) cpForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const code = document.getElementById('cpCode').value.trim().toUpperCase();
+          if (!code) return;
+          state.coupons = (state.coupons || []).filter(x => x.code.toUpperCase() !== code);
+          state.coupons.unshift({
+            code,
+            discount: Number(document.getElementById('cpDisc').value) || 200,
+            minSeats: Number(document.getElementById('cpMinSeats').value) || 1,
+            scope: document.getElementById('cpScope').value,
+            expiry: document.getElementById('cpExpiry').value,
+            maxUses: Number(document.getElementById('cpMaxUses').value) || 50,
+            used: 0,
+          });
+          persistAll();
+          showToast(`Coupon ${code} saved!`, 'success');
+          render();
+        });
+        root.querySelectorAll('[data-del-coupon]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.coupons.splice(Number(btn.getAttribute('data-del-coupon')), 1);
+            persistAll();
+            render();
+          });
+        });
+
+        const waTripSel = document.getElementById('waBcTrip');
+        const waTplSel = document.getElementById('waBcTpl');
+        const waPrev = document.getElementById('waBcPreview');
+        const waLink = document.getElementById('waBcOpenLink');
+        const buildWaBc = () => {
+          if (!waTripSel || !waTplSel || !waPrev) return;
+          const tr = getTripById(waTripSel.value) || state.trips[0];
+          if (!tr) return;
+          const left = getAvailableSeats(tr);
+          const tpls = {
+            low: `🔥 Only ${left} seat(s) left for *${tr.title}* (${tr.dates})! Pickup: ${tr.pickupPoint}. Grab your spot with Tasya Trips!`,
+            remind: `🚌 Boarding Reminder — *${tr.title}* leaves tomorrow! Please reach *${tr.pickupPoint}* 20 mins early with Gov ID & boarding QR.`,
+            weather: `🌦️ Weather Update for *${tr.title}*: Carry a light rain shell & extra socks. Check live AQI/UV on Tasya Trips before packing.`,
+            photos: `📸 What a trip! Drop your best *${tr.title}* snaps with ${getSocials().hashtag || '#TasyaTrips'} to enter this month's photo contest!`,
+          };
+          waPrev.value = tpls[waTplSel.value] || tpls.low;
+          if (waLink) waLink.href = `https://wa.me/?text=${encodeURIComponent(waPrev.value)}`;
+        };
+        if (waTripSel && waTplSel) {
+          waTripSel.addEventListener('change', buildWaBc);
+          waTplSel.addEventListener('change', buildWaBc);
+          waPrev.addEventListener('input', () => { if (waLink) waLink.href = `https://wa.me/?text=${encodeURIComponent(waPrev.value)}`; });
+          buildWaBc();
+        }
+        const waCopyBtn = document.getElementById('waBcCopyBtn');
+        if (waCopyBtn && waPrev) waCopyBtn.addEventListener('click', () => copyTextToClipboard(waPrev.value, 'Broadcast copied!'));
+
+        const flForm = document.getElementById('adminFleetForm');
+        if (flForm) flForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const tripId = document.getElementById('flTrip').value;
+          const stop = document.getElementById('flStop').value.trim();
+          const eta = document.getElementById('flEta').value.trim();
+          const stamp = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+          state.fleetUpdates.unshift({ id: 'fl-' + Date.now(), tripId, stop, eta, updatedAt: stamp });
+          state.fleetUpdates = state.fleetUpdates.slice(0, 10);
+          persistAll();
+          showToast('Live fleet status posted!', 'success');
+          render();
+        });
+
         const twBtn = document.getElementById('testWebhookBtn');
         if (twBtn) twBtn.addEventListener('click', () => {
           if (!getIntegrations().webhookUrl && !(getIntegrations().telegramBotToken && getIntegrations().telegramChatId)) {
