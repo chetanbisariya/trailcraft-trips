@@ -147,7 +147,7 @@
         </div>
         <div class="min-w-0">
           <div id="navCompanyName" class="text-sm sm:text-base font-bold text-slate-900 leading-tight truncate">Tasya Trips</div>
-          <div class="text-[11px] text-slate-500 hidden sm:block leading-tight">Take the trip. We'll hold the map.</div>
+          <div class="text-[11px] text-slate-500 hidden sm:block leading-tight truncate">Take the trip. We'll hold the map.</div>
         </div>
       </button>
 
@@ -3671,7 +3671,7 @@
                     </div>
                   </div>
 
-                  <div class="grid grid-cols-5 gap-2">
+                  <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">
                     ${[0, 100, 250, 500].map(amt => `
                       <button type="button" data-tip-preset="${amt}"
                         class="py-2 px-1 rounded-xl text-xs sm:text-sm font-bold border transition-all ${
@@ -7762,11 +7762,11 @@
               </div>
               <button type="button" data-action="close-modal" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
-            <form id="expenseForm" class="grid grid-cols-3 gap-2">
+            <form id="expenseForm" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <input id="exItem" type="text" required placeholder="Expense (Fuel)" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
               <input id="exBy" type="text" required placeholder="Paid by" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
               <input id="exAmt" type="number" min="1" required placeholder="₹ Amount" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
-              <button type="submit" class="col-span-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">+ Add Shared Expense</button>
+              <button type="submit" class="sm:col-span-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">+ Add Shared Expense</button>
             </form>
             ${state.expenses.length > 0 ? `
               <div class="space-y-2 border-t border-slate-100 pt-3 text-xs">
@@ -7804,11 +7804,11 @@
               </div>
               <button type="button" data-action="close-modal" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
-            <form id="aiPlanForm" class="grid grid-cols-3 gap-2 text-xs">
+            <form id="aiPlanForm" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
               <select id="aiVibe" class="px-2.5 py-2 rounded-xl border border-slate-200"><option value="hills">Hills &amp; Coffee</option><option value="beach">Beach &amp; Cliffs</option><option value="heritage">Heritage &amp; Food</option></select>
               <select id="aiDays" class="px-2.5 py-2 rounded-xl border border-slate-200"><option value="2">2 Days</option><option value="3" selected>3 Days</option></select>
               <input id="aiBudget" type="number" min="2000" step="500" value="5000" class="px-2.5 py-2 rounded-xl border border-slate-200" />
-              <button type="submit" class="col-span-3 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold">Generate Plan</button>
+              <button type="submit" class="sm:col-span-3 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold">Generate Plan</button>
             </form>
             <div id="aiPlanOutput" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2 leading-relaxed"></div>
           </div>
