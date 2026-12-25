@@ -1,9 +1,9 @@
 {
   "name": "Tasya Trips",
   "short_name": "Tasya",
-  "description": "Curated weekend getaways across India & international escapes with direct UPI QR checkout.",
+  "description": "Take the trip. We'll hold the map. Curated weekend getaways across India & international escapes.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#0d9488"
+  "background_color": "#fffaf5",
+  "theme_color": "#c2410c"
 }
