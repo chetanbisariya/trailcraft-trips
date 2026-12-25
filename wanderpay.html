@@ -13,7 +13,7 @@
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="googlebot" content="index, follow" />
   <link id="canonicalLink" rel="canonical" href="https://tasyatrips.in/" />
-  <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
+  <link id="sitemapLink" rel="sitemap" type="application/xml" title="Sitemap" href="https://tasyatrips.in/sitemap.xml" />
   <!-- Search Console Verification: paste your token here OR save it in Admin → External Integrations & SEO -->
   <meta id="metaGoogleVerify" name="google-site-verification" content="" />
   <meta id="metaBingVerify" name="msvalidate.01" content="" />
@@ -2015,6 +2015,8 @@
         const baseUrl = getCanonicalSiteUrl();
         const canonical = document.getElementById('canonicalLink');
         if (canonical) canonical.setAttribute('href', baseUrl + '/');
+        const smLink = document.getElementById('sitemapLink');
+        if (smLink) smLink.setAttribute('href', baseUrl + '/sitemap.xml');
         const setMeta = (id, val) => {
           const m = document.getElementById(id);
           if (m && val) m.setAttribute('content', val.trim());
