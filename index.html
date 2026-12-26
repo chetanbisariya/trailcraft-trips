@@ -145,13 +145,13 @@
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <!-- Brand Logo -->
       <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 text-left group focus:outline-none min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#204e49] via-[#2f6860] to-[#569188] text-white flex items-center justify-center shadow-sm group-hover:from-[#1a3f3b] group-hover:to-[#438178] transition-all shrink-0">
+        <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#204e49] via-[#2f6860] to-[#569188] text-white flex items-center justify-center shadow-sm group-hover:from-[#1a3f3b] group-hover:to-[#438178] transition-all shrink-0">
           <svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor" aria-hidden="true"><path d="M12 1.8l1.65 4.45 2.4-.9-1.05 3.65 3.6-.85-.7 2.25 3.1 1.45-2.95 1.8.8 2.15-4.35-.35.35 3.3-2.1-.6V22h-1.5v-3.85l-2.1.6.35-3.3-4.35.35.8-2.15-2.95-1.8 3.1-1.45-.7-2.25 3.6.85-1.05-3.65 2.4.9L12 1.8z"/></svg>
-        </div>
-        <div class="min-w-0">
-          <div id="navCompanyName" class="text-sm sm:text-base font-bold text-slate-900 leading-tight truncate">Tasya Trips</div>
-          <div class="text-[11px] text-slate-500 hidden sm:block leading-tight truncate">Take the trip. We'll hold the map.</div>
-        </div>
+        </span>
+        <span class="min-w-0 block">
+          <span id="navCompanyName" class="text-sm sm:text-base font-bold text-slate-900 leading-tight truncate block">Tasya Trips</span>
+          <span class="text-[11px] text-slate-500 hidden sm:block leading-tight truncate">Take the trip. We'll hold the map.</span>
+        </span>
       </button>
 
       <!-- Public Main Menu Switcher (Trips | Tools | Blogs) -->
@@ -187,18 +187,30 @@
         </button>
       </div>
 
-      <!-- Utility Controls: Language & Theme -->
-      <div class="hidden sm:flex items-center gap-1.5 shrink-0">
-        <select id="langSelect" aria-label="Language"
-          class="h-8 px-2 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-bold text-slate-700 focus:outline-none">
-          <option value="en">EN</option>
-          <option value="kn">ಕನ್ನಡ</option>
-          <option value="hi">हिंदी</option>
-        </select>
-        <button id="themeToggleBtn" type="button" title="Toggle Dark Mode"
-          class="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 inline-flex items-center justify-center transition-colors">
-          <i data-lucide="moon" class="w-4 h-4"></i>
+      <!-- Utility Controls: Account, Language & Theme -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <a id="headerLoginBtn" href="login.html"
+          class="h-8 px-2.5 sm:px-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shadow-xs">
+          <i data-lucide="user" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Login</span>
+        </a>
+        <button id="headerAccountBtn" type="button"
+          class="hidden h-8 pl-1 pr-1 sm:pr-2.5 rounded-full border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-900 text-xs font-bold items-center gap-1.5 transition-colors whitespace-nowrap">
+          <span id="headerAccountAvatar" class="w-6 h-6 rounded-full bg-brand-600 text-white text-[10px] font-extrabold inline-flex items-center justify-center shrink-0">TT</span>
+          <span id="headerAccountName" class="hidden sm:inline max-w-[90px] truncate">Account</span>
         </button>
+        <div class="hidden sm:flex items-center gap-1.5">
+          <select id="langSelect" aria-label="Language"
+            class="h-8 px-2 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-bold text-slate-700 focus:outline-none">
+            <option value="en">EN</option>
+            <option value="kn">ಕನ್ನಡ</option>
+            <option value="hi">हिंदी</option>
+          </select>
+          <button id="themeToggleBtn" type="button" title="Toggle Dark Mode"
+            class="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 inline-flex items-center justify-center transition-colors">
+            <i data-lucide="moon" class="w-4 h-4"></i>
+          </button>
+        </div>
       </div>
     </div>
   </header>
@@ -216,7 +228,10 @@
         <i data-lucide="shield" class="w-3.5 h-3.5 text-brand-600"></i>
         <span>Demo Mode — Data persists locally in your browser via <code class="font-mono text-slate-600">localStorage</code>.</span>
       </div>
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <a id="footerAuthLink" href="login.html" class="text-slate-600 hover:text-brand-700 font-semibold underline underline-offset-2 transition-colors">
+          Sign In / Register
+        </a>
         <button id="footerFaqBtn" type="button" class="text-slate-600 hover:text-brand-700 font-semibold underline underline-offset-2 transition-colors">
           FAQ &amp; Refund Policy
         </button>
@@ -291,7 +306,7 @@
 
       <!-- Message Composer -->
       <form id="chatForm" class="p-3 bg-white border-t border-slate-200 flex items-end gap-2 shrink-0" autocomplete="off">
-        <textarea id="chatInput" rows="1" placeholder="Ask about trips, UPI, booking ID, or draft a message..."
+        <textarea id="chatInput" rows="1" aria-label="Message AI assistant" placeholder="Ask about trips, UPI, booking ID, or draft a message..."
           class="flex-1 resize-none max-h-24 px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 focus:bg-white transition-all"></textarea>
         <button type="submit" id="chatSendBtn" aria-label="Send message"
           class="w-10 h-10 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center shrink-0 shadow-sm transition-colors">
@@ -377,6 +392,8 @@
         partnerClicks: 'tasya_partner_clicks_v1',
         fleetUpdates: 'tasya_fleet_updates_v1',
         travelerProfile: 'tasya_traveler_profile_v1',
+        users: 'tasya_users_v1',
+        currentUser: 'tasya_current_user_v1',
       };
 
       const ADDON_OPTIONS = [
@@ -391,9 +408,9 @@
       const ADMIN_DEMO_PIN = '1234';
 
       const I18N = {
-        en: { trips: 'Trips', tools: 'Tools', blogs: 'Blogs', admin: 'Admin', heroPrefix: 'Explore Upcoming Trips with', viewDetails: 'View Details', joinBook: 'Join & Book Now' },
-        kn: { trips: 'ಪ್ರವಾಸಗಳು', tools: 'ಟೂಲ್ಸ್', blogs: 'ಬ್ಲಾಗ್', admin: 'ಆಡ್ಮಿನ್', heroPrefix: 'ಮುಂಬರುವ ಪ್ರವಾಸಗಳನ್ನು ಅನ್ವೇಷಿಸಿ —', viewDetails: 'ವಿವರಗಳು', joinBook: 'ಈಗಲೇ ಬುಕ್ ಮಾಡಿ' },
-        hi: { trips: 'यात्राएँ', tools: 'टूल्स', blogs: 'ब्लॉग', admin: 'एडमिन', heroPrefix: 'आगामी यात्राएँ देखें —', viewDetails: 'विवरण देखें', joinBook: 'अभी बुक करें' },
+        en: { trips: 'Trips', tools: 'Tools', blogs: 'Blogs', login: 'Login', admin: 'Admin', heroPrefix: 'Explore Upcoming Trips with', viewDetails: 'View Details', joinBook: 'Join & Book Now' },
+        kn: { trips: 'ಪ್ರವಾಸಗಳು', tools: 'ಟೂಲ್ಸ್', blogs: 'ಬ್ಲಾಗ್', login: 'ಲಾಗಿನ್', admin: 'ಆಡ್ಮಿನ್', heroPrefix: 'ಮುಂಬರುವ ಪ್ರವಾಸಗಳನ್ನು ಅನ್ವೇಷಿಸಿ —', viewDetails: 'ವಿವರಗಳು', joinBook: 'ಈಗಲೇ ಬುಕ್ ಮಾಡಿ' },
+        hi: { trips: 'यात्राएँ', tools: 'टूल्स', blogs: 'ब्लॉग', login: 'लॉगिन', admin: 'एडमिन', heroPrefix: 'आगामी यात्राएँ देखें —', viewDetails: 'विवरण देखें', joinBook: 'अभी बुक करें' },
       };
 
       const PICKUP_STOPS = ['All Stops', 'Indiranagar', 'Majestic', 'Silk Board', 'Yeshwanthpur'];
@@ -777,6 +794,8 @@
         maxBudget: 0, // 0 = All
         showSocialProof: true,
         travelerProfile: safeReadStorage(STORAGE_KEYS.travelerProfile, null),
+        users: safeReadStorage(STORAGE_KEYS.users, []),
+        currentUser: safeReadStorage(STORAGE_KEYS.currentUser, null),
         merchCart: {},
         abandonedCheckout: safeReadStorage(STORAGE_KEYS.abandoned, null),
         partnerClicks: safeReadStorage(STORAGE_KEYS.partnerClicks, {}),
@@ -1092,7 +1111,7 @@
       function downloadOfflineTripPacket(tripId) {
         const trip = getTripById(tripId);
         if (!trip) return;
-        const packing = (typeof getPackingListForTrip === 'function' ? getPackingListForTrip(trip) : [
+        const packing = (typeof getSmartPackingItems === 'function' ? getSmartPackingItems(trip) : [
           'Government photo ID / Passport', 'Light jacket & comfortable shoes', 'Water bottle & power bank', 'Personal meds & sunscreen', 'Cash for local stalls'
         ]);
         const packetHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(trip.title)} — Offline Trip Packet | Tasya Trips</title>
@@ -1933,6 +1952,174 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
+      function getCurrentUser() {
+        const u = state.currentUser;
+        return u && u.id && u.email ? u : null;
+      }
+
+      function getUserInitials(name) {
+        const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+        if (parts.length === 0) return 'TT';
+        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      }
+
+      function getLoginPageUrl(mode = 'login') {
+        const currentPage = (window.location.pathname.split('/').pop() || 'index.html');
+        const safePage = /^[a-zA-Z0-9._-]+\.html$/.test(currentPage) ? currentPage : 'index.html';
+        const params = new URLSearchParams();
+        if (mode === 'register') params.set('mode', 'register');
+        if (safePage !== 'index.html') params.set('return', safePage);
+        const qs = params.toString();
+        return qs ? `login.html?${qs}` : 'login.html';
+      }
+
+      function logoutCurrentUser() {
+        state.currentUser = null;
+        try { localStorage.removeItem(STORAGE_KEYS.currentUser); } catch {}
+        closeModal();
+        showToast('Signed out successfully.', 'info');
+        render();
+      }
+
+      function openAccountModal() {
+        const user = getCurrentUser();
+        if (!user) {
+          window.location.href = getLoginPageUrl('login');
+          return;
+        }
+        const phoneDigits = String(user.phone || '').replace(/\D/g, '').slice(-10);
+        const myBookings = state.bookings.filter(b =>
+          (phoneDigits.length === 10 && String(b.phone || '').replace(/\D/g, '').slice(-10) === phoneDigits) ||
+          (b.email && user.email && b.email.toLowerCase() === user.email.toLowerCase())
+        );
+        const memberSince = user.createdAt ? new Date(user.createdAt).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : 'Member';
+
+        openModal(`
+          <div class="p-6 space-y-5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#204e49] to-[#438178] text-white font-extrabold text-base flex items-center justify-center shrink-0">
+                  ${escapeHtml(getUserInitials(user.name))}
+                </div>
+                <div class="min-w-0">
+                  <h3 class="text-base font-extrabold text-slate-900 truncate">${escapeHtml(user.name)}</h3>
+                  <div class="text-xs text-slate-500 truncate">${escapeHtml(user.email)}</div>
+                  <div class="text-[11px] text-slate-400">+91 ${escapeHtml(phoneDigits || user.phone || '')} • Joined ${escapeHtml(memberSince)}</div>
+                </div>
+              </div>
+              <button type="button" data-action="close-modal" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" id="acctViewBookingsBtn"
+                class="p-3 rounded-2xl bg-brand-50 border border-brand-200 hover:bg-brand-100 text-left transition-colors">
+                <div class="text-lg font-extrabold text-brand-800">${myBookings.length}</div>
+                <div class="text-[11px] font-semibold text-brand-700">My Bookings →</div>
+              </button>
+              <a href="${escapeHtml(getLoginPageUrl('login'))}"
+                class="p-3 rounded-2xl bg-slate-50 border border-slate-200 hover:bg-slate-100 text-left transition-colors flex flex-col justify-between">
+                <i data-lucide="external-link" class="w-4 h-4 text-slate-500"></i>
+                <div class="text-[11px] font-semibold text-slate-700 mt-1">Open Login Page</div>
+              </a>
+            </div>
+
+            <form id="acctProfileForm" class="space-y-3 border-t border-slate-100 pt-4">
+              <div class="text-xs font-bold text-slate-800 uppercase tracking-wide">Saved Traveler Preferences</div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1" for="acctName">Full Name</label>
+                <input id="acctName" type="text" required value="${escapeHtml(user.name)}"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1" for="acctSeat">Seat</label>
+                  <select id="acctSeat" class="w-full px-2 py-2 rounded-xl border border-slate-200 text-xs bg-white">
+                    ${['Window', 'Aisle', 'Front'].map(v => `<option value="${v}" ${(user.seatPref || 'Window') === v ? 'selected' : ''}>${v}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1" for="acctRoom">Room</label>
+                  <select id="acctRoom" class="w-full px-2 py-2 rounded-xl border border-slate-200 text-xs bg-white">
+                    ${['Triple Sharing', 'Double Sharing', 'Solo Tent'].map(v => `<option value="${v}" ${(user.roomPref || 'Triple Sharing') === v ? 'selected' : ''}>${v}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1" for="acctMeal">Meal</label>
+                  <select id="acctMeal" class="w-full px-2 py-2 rounded-xl border border-slate-200 text-xs bg-white">
+                    ${['Veg', 'Non-Veg', 'Jain'].map(v => `<option value="${v}" ${(user.mealPref || 'Veg') === v ? 'selected' : ''}>${v}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1" for="acctEmergency">Emergency Contact</label>
+                <input id="acctEmergency" type="tel" value="${escapeHtml(user.emergencyContact || '')}" placeholder="10-digit emergency number"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-2">
+                <button type="button" id="acctLogoutBtn"
+                  class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold inline-flex items-center gap-1.5">
+                  <i data-lucide="log-out" class="w-3.5 h-3.5"></i>Sign Out
+                </button>
+                <button type="submit"
+                  class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold">
+                  Save Preferences
+                </button>
+              </div>
+            </form>
+          </div>
+        `, 'max-w-md');
+
+        document.getElementById('acctViewBookingsBtn').addEventListener('click', () => {
+          closeModal();
+          state.mode = 'customer';
+          state.statusQuery = phoneDigits || user.phone || '';
+          state.customerView = 'status';
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        document.getElementById('acctLogoutBtn').addEventListener('click', logoutCurrentUser);
+
+        document.getElementById('acctProfileForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const newName = document.getElementById('acctName').value.trim();
+          if (newName.length < 2) {
+            showToast('Please enter a valid name.', 'error');
+            return;
+          }
+          const updatedPrefs = {
+            name: newName,
+            seatPref: document.getElementById('acctSeat').value,
+            roomPref: document.getElementById('acctRoom').value,
+            mealPref: document.getElementById('acctMeal').value,
+            emergencyContact: document.getElementById('acctEmergency').value.trim(),
+          };
+          state.currentUser = { ...user, ...updatedPrefs };
+          safeWriteStorage(STORAGE_KEYS.currentUser, state.currentUser);
+          const users = safeReadStorage(STORAGE_KEYS.users, []);
+          const idx = users.findIndex(u => u.id === user.id);
+          if (idx !== -1) {
+            users[idx] = { ...users[idx], ...updatedPrefs };
+            safeWriteStorage(STORAGE_KEYS.users, users);
+            state.users = users;
+          }
+          state.travelerProfile = {
+            name: state.currentUser.name,
+            phone: state.currentUser.phone,
+            email: state.currentUser.email,
+            seatPref: state.currentUser.seatPref,
+            roomPref: state.currentUser.roomPref,
+            mealPref: state.currentUser.mealPref,
+            emergencyContact: state.currentUser.emergencyContact,
+          };
+          safeWriteStorage(STORAGE_KEYS.travelerProfile, state.travelerProfile);
+          closeModal();
+          showToast('Account preferences saved!', 'success');
+          render();
+        });
+      }
+
       function formatPhoneForWhatsApp(phone) {
         const digits = String(phone || '').replace(/\D/g, '');
         if (digits.length === 10) return '91' + digits;
@@ -2075,6 +2262,33 @@
         if (cSpan) cSpan.textContent = t.trips;
         if (tSpan) tSpan.textContent = t.tools;
         if (bSpan) bSpan.textContent = t.blogs;
+
+        const loginBtn = document.getElementById('headerLoginBtn');
+        const acctBtn = document.getElementById('headerAccountBtn');
+        const footerAuth = document.getElementById('footerAuthLink');
+        const curUser = getCurrentUser();
+        if (loginBtn) {
+          loginBtn.href = getLoginPageUrl('login');
+          const lSpan = loginBtn.querySelector('span');
+          if (lSpan) lSpan.textContent = t.login || 'Login';
+          loginBtn.classList.toggle('hidden', Boolean(curUser));
+          loginBtn.classList.toggle('inline-flex', !curUser);
+        }
+        if (acctBtn) {
+          acctBtn.classList.toggle('hidden', !curUser);
+          acctBtn.classList.toggle('inline-flex', Boolean(curUser));
+          if (curUser) {
+            const av = document.getElementById('headerAccountAvatar');
+            const nm = document.getElementById('headerAccountName');
+            if (av) av.textContent = getUserInitials(curUser.name);
+            if (nm) nm.textContent = String(curUser.name || 'Account').split(/\s+/)[0];
+          }
+        }
+        if (footerAuth) {
+          footerAuth.href = getLoginPageUrl('login');
+          footerAuth.textContent = curUser ? `Signed in (${String(curUser.name || 'Account').split(/\s+/)[0]})` : 'Sign In / Register';
+        }
+
         document.documentElement.classList.toggle('dark', Boolean(state.uiPrefs.dark));
         const langSel = document.getElementById('langSelect');
         if (langSel) langSel.value = state.uiPrefs.lang || 'en';
@@ -3120,6 +3334,204 @@
         refreshIcons();
       }
 
+      function openTripDetailModal(tripId) {
+        const trip = getTripById(tripId) || state.trips[0];
+        if (!trip) return;
+
+        const left = getAvailableSeats(trip);
+        const isSoldOut = left <= 0;
+        let selectedSeats = 1;
+
+        const modalHtml = `
+          <div class="relative p-5 sm:p-7 space-y-5">
+            <!-- Close Button -->
+            <button type="button" data-action="close-modal" aria-label="Close"
+              class="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-slate-900/60 hover:bg-slate-900 text-white flex items-center justify-center backdrop-blur transition-colors">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <!-- Hero Image & Header -->
+            <div class="relative aspect-video sm:aspect-[21/9] w-full rounded-2xl overflow-hidden bg-slate-200">
+              <img src="${escapeHtml(resolveCoverUrl(trip.coverUrl))}" alt="${escapeHtml(trip.title)}"
+                   onerror="this.src='${DEFAULT_FALLBACK_SVG}'" class="w-full h-full object-cover" />
+              <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-900/30 to-transparent"></div>
+              <div class="absolute top-3.5 left-3.5 flex flex-wrap items-center gap-1.5">
+                ${spotsBadgeHtml(trip)}
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-900/80 text-white backdrop-blur">${computeTripMatchScore(trip)}% Match</span>
+              </div>
+              <div class="absolute bottom-4 left-4 right-4 text-white">
+                <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight drop-shadow">${escapeHtml(trip.title)}</h2>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-xs text-white/95">
+                  <span class="flex items-center gap-1"><i data-lucide="calendar" class="w-3.5 h-3.5 text-brand-300"></i>${escapeHtml(trip.dates)}</span>
+                  <span class="flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-brand-300"></i>${escapeHtml(trip.pickupPoint)}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Stats Strip -->
+            <div class="grid grid-cols-3 divide-x divide-slate-100 rounded-2xl border border-slate-100 bg-slate-50/80">
+              <div class="p-3 text-center">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Price</div>
+                <div class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">${formatINR(trip.price)}</div>
+                <div class="text-[10px] text-slate-500">per person</div>
+              </div>
+              <div class="p-3 text-center">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Available</div>
+                <div class="text-sm sm:text-base font-extrabold ${left === 0 ? 'text-rose-600' : left <= 5 ? 'text-amber-600' : 'text-emerald-600'} mt-0.5">${left} / ${trip.maxCapacity}</div>
+                <div class="text-[10px] text-slate-500">seats left</div>
+              </div>
+              <div class="p-3 text-center">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Payment</div>
+                <div class="text-sm sm:text-base font-extrabold text-brand-700 mt-0.5">UPI QR</div>
+                <div class="text-[10px] text-slate-500">instant checkouts</div>
+              </div>
+            </div>
+
+            <!-- Highlights & Itinerary -->
+            <section class="space-y-2">
+              <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                <i data-lucide="route" class="w-4 h-4 text-brand-600"></i>
+                Highlights &amp; Itinerary
+              </h3>
+              ${trip.highlights && trip.highlights.length > 0 ? `
+                <ol class="space-y-1.5">
+                  ${trip.highlights.map((item, idx) => `
+                    <li class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 text-xs text-slate-700">
+                      <span class="w-5 h-5 rounded-full bg-brand-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                      <span>${escapeHtml(item)}</span>
+                    </li>
+                  `).join('')}
+                </ol>
+              ` : `<p class="text-xs text-slate-500">Full itinerary shared by captain prior to departure.</p>`}
+            </section>
+
+            <!-- Inclusions & Exclusions -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-100">
+                <div class="font-bold text-emerald-900 mb-1.5 flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i>Inclusions</div>
+                <ul class="space-y-1 text-[11px] text-emerald-950">
+                  ${(trip.inclusions || []).map(i => `<li>• ${escapeHtml(i)}</li>`).join('')}
+                </ul>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-rose-50/60 border border-rose-100">
+                <div class="font-bold text-rose-900 mb-1.5 flex items-center gap-1"><i data-lucide="x-circle" class="w-3.5 h-3.5 text-rose-500"></i>Exclusions</div>
+                <ul class="space-y-1 text-[11px] text-rose-950">
+                  ${(trip.exclusions || []).map(e => `<li>• ${escapeHtml(e)}</li>`).join('')}
+                </ul>
+              </div>
+            </div>
+
+            <!-- Interactive Booking Menu Card inside Popup -->
+            ${isSoldOut ? `
+              <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-center space-y-2">
+                <div class="text-sm font-bold text-rose-900">Batch Sold Out</div>
+                <p class="text-xs text-rose-700">All seats reserved for this date.</p>
+              </div>
+            ` : `
+              <div class="p-4 sm:p-5 rounded-3xl bg-gradient-to-br from-[#1b3b37] via-brand-900 to-slate-900 text-white shadow-md space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div class="text-[11px] font-bold text-brand-200 uppercase tracking-wider flex items-center gap-1.5">
+                      <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i>
+                      Booking Menu
+                    </div>
+                    <div class="text-2xl font-extrabold text-white mt-0.5">${formatINR(trip.price)} <span class="text-xs font-medium text-brand-200">/ seat</span></div>
+                    <div class="text-[10px] text-emerald-300 font-semibold mt-0.5">Squad 3+ saves ₹300/seat • Squad 6+ saves ₹500/seat</div>
+                  </div>
+                  <div class="flex items-center gap-3 bg-white/10 p-1.5 rounded-2xl border border-white/15 backdrop-blur shrink-0">
+                    <span class="text-xs font-bold text-white pl-2">Seats:</span>
+                    <div class="flex items-center gap-1">
+                      <button type="button" id="popSeatsDecBtn" class="w-8 h-8 rounded-xl bg-white/20 hover:bg-white/30 text-white font-bold flex items-center justify-center transition-colors">-</button>
+                      <span id="popSeatsCount" class="w-8 text-center text-sm font-extrabold text-white">1</span>
+                      <button type="button" id="popSeatsIncBtn" class="w-8 h-8 rounded-xl bg-white/20 hover:bg-white/30 text-white font-bold flex items-center justify-center transition-colors">+</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="pt-3 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-3">
+                  <div class="text-xs text-brand-100">
+                    Total Payable: <strong id="popTotalPreview" class="text-lg text-amber-300 font-extrabold ml-1">${formatINR(trip.price)}</strong>
+                  </div>
+                  <button type="button" id="popBookNowBtn"
+                    class="w-full sm:w-auto px-7 py-3.5 rounded-2xl text-sm font-extrabold flex items-center justify-center gap-2 transition-all shadow-md bg-emerald-500 hover:bg-emerald-600 text-slate-950 whitespace-nowrap">
+                    <i data-lucide="ticket" class="w-4.5 h-4.5"></i>
+                    Proceed to Instant UPI Booking
+                  </button>
+                </div>
+              </div>
+            `}
+          </div>
+        `;
+
+        openModal(modalHtml, 'max-w-2xl max-h-[90vh]');
+
+        const decBtn = document.getElementById('popSeatsDecBtn');
+        const incBtn = document.getElementById('popSeatsIncBtn');
+        const cntSpan = document.getElementById('popSeatsCount');
+        const prevSpan = document.getElementById('popTotalPreview');
+        const bookBtn = document.getElementById('popBookNowBtn');
+
+        const updatePopPreview = () => {
+          if (cntSpan) cntSpan.textContent = selectedSeats;
+          if (prevSpan) {
+            const sqDisc = getSquadDiscountPerSeat(selectedSeats) * selectedSeats;
+            const total = Math.max(0, (trip.price * selectedSeats) - sqDisc);
+            prevSpan.textContent = formatINR(total);
+          }
+        };
+
+        if (decBtn) decBtn.addEventListener('click', () => {
+          if (selectedSeats > 1) {
+            selectedSeats--;
+            updatePopPreview();
+          }
+        });
+        if (incBtn) incBtn.addEventListener('click', () => {
+          if (selectedSeats < left) {
+            selectedSeats++;
+            updatePopPreview();
+          } else {
+            showToast(`Only ${left} seats available.`, 'info');
+          }
+        });
+
+        if (bookBtn) bookBtn.addEventListener('click', () => {
+          closeModal();
+          const u = getCurrentUser() || state.travelerProfile;
+          state.selectedTripId = trip.id;
+          state.checkoutDraft = {
+            tripId: trip.id,
+            customerName: u ? (u.name || '') : '',
+            phone: u ? (u.phone || '') : '',
+            email: u ? (u.email || '') : '',
+            seats: selectedSeats,
+            tipPreset: 0,
+            tipCustom: '',
+            tipAmount: 0,
+            referralInput: '',
+            referralApplied: false,
+            useLoyalty: false,
+            splitCount: 1,
+            seatPref: (u && u.seatPref) || 'Window',
+            roomPref: (u && u.roomPref) || 'Triple Sharing',
+            mealPref: (u && u.mealPref) || 'Veg',
+            emergencyPhone: (u && u.emergencyContact) || '',
+            waiverAccepted: true,
+            addons: [],
+            paymentMode: 'full',
+          };
+          state.customerView = 'checkout';
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+
+      window.openTripDetail = function(tripId) {
+        if (!tripId) return;
+        state.selectedTripId = tripId;
+        openTripDetailModal(tripId);
+      };
+
       // ============================================================
       // CUSTOMER VIEW 1: TRIP CARDS GALLERY
       // ============================================================
@@ -3316,7 +3728,7 @@
                       <div class="divide-y divide-slate-100">
                         ${items.map(tr => {
                           const left = getAvailableSeats(tr);
-                          return `<button type="button" data-open-trip="${escapeHtml(tr.id)}" class="w-full py-2.5 flex items-center justify-between gap-3 text-left hover:bg-brand-50/50 rounded-xl px-2 transition-colors">
+                          return `<a href="#trip=${escapeHtml(tr.id)}" target="_blank" data-open-trip="${escapeHtml(tr.id)}" class="w-full py-2.5 flex items-center justify-between gap-3 text-left hover:bg-brand-50/50 rounded-xl px-2 transition-colors no-underline">
                             <div class="min-w-0">
                               <div class="text-sm font-bold text-slate-900 truncate">${escapeHtml(tr.title)}</div>
                               <div class="text-[11px] text-slate-500">${escapeHtml(tr.dates)} • ${escapeHtml(tr.pickupPoint)}</div>
@@ -3335,9 +3747,9 @@
               <div class="hidden">
               ` : '<div class="grid grid-cols-1 md:grid-cols-2 gap-6">'}
                 ${filtered.map(trip => `
-                  <article class="group bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-sm hover:shadow-md hover:border-brand-200 transition-all flex flex-col">
+                  <article class="group bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-sm hover:shadow-md hover:border-brand-200 transition-all flex flex-col cursor-pointer" data-open-trip="${escapeHtml(trip.id)}">
                     <!-- Cover Image -->
-                    <div class="relative aspect-video w-full overflow-hidden bg-slate-200 cursor-pointer" data-open-trip="${escapeHtml(trip.id)}">
+                    <div class="relative aspect-video w-full overflow-hidden bg-slate-200" data-open-trip="${escapeHtml(trip.id)}">
                       <img src="${escapeHtml(resolveCoverUrl(trip.coverUrl))}" alt="${escapeHtml(trip.title)}"
                            onerror="this.src='${DEFAULT_FALLBACK_SVG}'"
                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
@@ -3347,7 +3759,7 @@
                         ${trip.category === 'International' ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#f0ebe1]/95 text-brand-900 border border-[#dfd6c5]">✈️ International</span>` : ''}
                         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900/80 text-white backdrop-blur">${computeTripMatchScore(trip)}% Match</span>
                       </div>
-                      <div class="absolute top-3.5 right-3.5 flex items-center gap-1.5">
+                      <div class="absolute top-3.5 right-3.5 flex items-center gap-1.5" onclick="event.stopPropagation();">
                         <button type="button" data-wishlist-trip="${escapeHtml(trip.id)}" title="Save to Wishlist" class="w-7 h-7 rounded-full shadow-sm flex items-center justify-center transition-colors ${(state.wishlist || []).includes(trip.id) ? 'bg-rose-500 text-white' : 'bg-white/95 hover:bg-white text-slate-700'}"><i data-lucide="heart" class="w-3.5 h-3.5 ${(state.wishlist || []).includes(trip.id) ? 'fill-current' : ''}"></i></button>
                         <button type="button" data-compare-trip="${escapeHtml(trip.id)}" title="Compare Trip"
                           class="h-7 px-2.5 rounded-full text-[11px] font-bold shadow-sm inline-flex items-center gap-1 leading-none whitespace-nowrap transition-colors ${state.compareTripIds.includes(trip.id) ? 'bg-brand-600 text-white' : 'bg-white/95 hover:bg-white text-slate-800'}">
@@ -3371,7 +3783,7 @@
 
                     <!-- Card Content -->
                     <div class="p-5 flex-1 flex flex-col">
-                      <h3 class="text-lg font-bold text-slate-900 group-hover:text-brand-700 transition-colors cursor-pointer" data-open-trip="${escapeHtml(trip.id)}">
+                      <h3 class="text-lg font-bold text-slate-900 group-hover:text-brand-700 transition-colors" data-open-trip="${escapeHtml(trip.id)}">
                         ${escapeHtml(trip.title)}
                       </h3>
                       <p class="text-xs text-slate-500 mt-1.5 flex items-center gap-1.5">
@@ -3506,31 +3918,39 @@
             render();
           });
         });
-        document.getElementById('openBlogsBtn').addEventListener('click', () => {
-          state.customerView = 'blogs';
-          render();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          if (state.rssArticles.length === 0 && !state.rssLoading) {
-            fetchRssFeed();
-          }
-        });
-        document.getElementById('openStatusLookupBtn').addEventListener('click', () => {
-          state.customerView = 'status';
-          render();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        });
+        const obBtn = document.getElementById('openBlogsBtn');
+        if (obBtn) {
+          obBtn.addEventListener('click', () => {
+            state.customerView = 'blogs';
+            render();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (state.rssArticles.length === 0 && !state.rssLoading) {
+              fetchRssFeed();
+            }
+          });
+        }
+        const oslBtn = document.getElementById('openStatusLookupBtn');
+        if (oslBtn) {
+          oslBtn.addEventListener('click', () => {
+            state.customerView = 'status';
+            render();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        }
 
         const searchInput = document.getElementById('gallerySearchInput');
-        searchInput.addEventListener('input', (e) => {
-          state.gallerySearch = e.target.value;
-          const pos = e.target.selectionStart;
-          render();
-          const newInput = document.getElementById('gallerySearchInput');
-          if (newInput) {
-            newInput.focus();
-            newInput.setSelectionRange(pos, pos);
-          }
-        });
+        if (searchInput) {
+          searchInput.addEventListener('input', (e) => {
+            state.gallerySearch = e.target.value;
+            const pos = e.target.selectionStart;
+            render();
+            const newInput = document.getElementById('gallerySearchInput');
+            if (newInput) {
+              newInput.focus();
+              newInput.setSelectionRange(pos, pos);
+            }
+          });
+        }
         const clearBtn = document.getElementById('clearGallerySearchBtn');
         if (clearBtn) {
           clearBtn.addEventListener('click', () => {
@@ -3539,12 +3959,14 @@
           });
         }
         root.querySelectorAll('[data-open-trip]').forEach(el => {
-          el.addEventListener('click', () => {
-            state.selectedTripId = el.getAttribute('data-open-trip');
-            state.customerView = 'detail';
-            render();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          });
+          el.onclick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const tripId = el.getAttribute('data-open-trip');
+            if (tripId) {
+              window.openTripDetail(tripId);
+            }
+          };
         });
         const resAbBtn = document.getElementById('resumeAbandonedBtn');
         if (resAbBtn && state.abandonedCheckout) resAbBtn.addEventListener('click', () => {
@@ -3657,11 +4079,78 @@
         renderDestPollWidget();
       }
 
+      function openSosHelplineModal() {
+        const stateHelplines = [
+          { region: 'Karnataka (Coorg / Gokarna / Chikmagalur)', police: '112', tourist: '080-22352828', ambulance: '108', women: '1091', note: '24/7 State Tourist Police & Forest Patrol' },
+          { region: 'Kerala (Wayanad / Munnar)', police: '112', tourist: '0471-2321132', ambulance: '108', women: '1091', note: 'Kerala Tourism Police Support Desk' },
+          { region: 'Himachal (Manali / Kasol / Spiti)', police: '112', tourist: '0177-2625864', ambulance: '108', women: '1091', note: 'High Altitude Search & Mountain Rescue' },
+          { region: 'Goa (Beaches & Water Sports)', police: '112', tourist: '0832-2437470', ambulance: '108', women: '1091', note: 'Goa Beach Lifeguard & Tourist Patrol' },
+          { region: 'Thailand (Bangkok / Phuket)', police: '1155', tourist: '1155', ambulance: '1669', women: '1300', note: 'English Speaking Tourist Police (1155)' },
+          { region: 'Bali / Indonesia', police: '110', tourist: '+62 361 754599', ambulance: '118', women: '112', note: 'Bali Tourist Police Hotline' },
+          { region: 'Vietnam (Hanoi / Da Nang)', police: '113', tourist: '+84 24 39261515', ambulance: '115', women: '113', note: 'Vietnam Tourism Board Support Line' },
+          { region: 'Dubai / UAE', police: '999', tourist: '8004488', ambulance: '998', women: '999', note: 'Dubai Tourism Security (800 4488)' },
+        ];
+
+        openModal(`
+          <div class="p-6 space-y-4">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div class="flex items-center gap-2">
+                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                  <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="text-base font-extrabold text-slate-900">Emergency SOS &amp; Tourist Helplines</h3>
+                  <p class="text-xs text-slate-500">24/7 Verified Tourist Police, Ambulance &amp; Rescue numbers.</p>
+                </div>
+              </div>
+              <button type="button" data-action="close-modal" class="text-slate-400 hover:text-slate-600">✕</button>
+            </div>
+
+            <div class="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
+              ${stateHelplines.map(item => `
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2 text-xs">
+                  <div class="font-extrabold text-slate-900 text-sm flex items-center justify-between gap-2">
+                    <span>${escapeHtml(item.region)}</span>
+                    <span class="text-[10px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">Verified</span>
+                  </div>
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                    <a href="tel:${item.police}" class="p-2 rounded-xl bg-white border border-slate-200 text-center font-bold text-slate-800 hover:border-brand-500 block">
+                      👮 Police: ${item.police}
+                    </a>
+                    <a href="tel:${item.tourist}" class="p-2 rounded-xl bg-white border border-slate-200 text-center font-bold text-brand-700 hover:border-brand-500 block">
+                      🧳 Tourist: ${item.tourist}
+                    </a>
+                    <a href="tel:${item.ambulance}" class="p-2 rounded-xl bg-white border border-slate-200 text-center font-bold text-emerald-700 hover:border-brand-500 block">
+                      🚑 Medical: ${item.ambulance}
+                    </a>
+                    <a href="tel:${item.women}" class="p-2 rounded-xl bg-white border border-slate-200 text-center font-bold text-purple-700 hover:border-brand-500 block">
+                      👩 Women: ${item.women}
+                    </a>
+                  </div>
+                  <div class="text-[10px] text-slate-500 italic">${escapeHtml(item.note)}</div>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span class="text-slate-500">Need immediate crew assistance?</span>
+              <a href="https://wa.me/919999999999?text=${encodeURIComponent('EMERGENCY SOS: I need captain support on my trip.')}" target="_blank" rel="noopener noreferrer"
+                class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold inline-flex items-center gap-1.5">
+                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                WhatsApp SOS Desk
+              </a>
+            </div>
+          </div>
+        `, 'max-w-xl');
+        refreshIcons();
+      }
+
       // ============================================================
       // CUSTOMER VIEW 1B: DEDICATED TRIP TOOLS PAGE
       // ============================================================
       function getTripToolsCatalog() {
         return [
+          { id: 'sos-helpline', btnId: 'openSosBtn', category: 'Prep & Gear', title: 'Emergency SOS & Helplines', desc: 'Instant 24/7 verified Tourist Police, High Altitude Rescue, and Medical helpline numbers.', icon: 'shield-alert', badgeCls: 'bg-rose-50 text-rose-700 border-rose-200', open: openSosHelplineModal },
           { id: 'quiz', btnId: 'openTripQuizBtn', category: 'Planning', title: 'Trip Finder Quiz', desc: 'Answer 3 quick questions to match your ideal weekend or international getaway.', icon: 'compass', badgeCls: 'bg-brand-50 text-brand-700 border-brand-200', open: openTripQuizModal },
           { id: 'ai-itinerary', btnId: 'openAiPlannerBtn', category: 'Planning', title: 'AI Itinerary Planner', desc: 'Generate a day-by-day route, packing cues, and pacing for any destination.', icon: 'wand-2', badgeCls: 'bg-brand-50 text-brand-700 border-brand-200', open: openAiItineraryModal },
           { id: 'custom-trip', btnId: 'openCustomLeadBtn', category: 'Planning', title: 'Custom Trip Builder', desc: 'Request a tailored private group departure with custom dates and pickup stops.', icon: 'send', badgeCls: 'bg-brand-50 text-brand-700 border-brand-200', open: openCustomLeadModal },
@@ -4083,21 +4572,41 @@
                     </form>
                   </div>
                 ` : `
-                  <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                      <div class="text-xs text-slate-500">Solo ${formatINR(trip.price)} • Squad 6+ from ${formatINR(Math.max(1, trip.price - 500))}</div>
-                      <div class="text-2xl font-extrabold text-slate-900">${formatINR(trip.price)} <span class="text-xs font-medium text-slate-500">/ seat</span></div>
+                  <div class="p-5 rounded-3xl bg-gradient-to-br from-[#1b3b37] via-brand-900 to-slate-900 text-white shadow-md space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <div class="text-[11px] font-bold text-brand-200 uppercase tracking-wider flex items-center gap-1.5">
+                          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i>
+                          Instant UPI Booking
+                        </div>
+                        <div class="text-2xl font-extrabold text-white mt-0.5">${formatINR(trip.price)} <span class="text-xs font-medium text-brand-200">/ seat</span></div>
+                        <div class="text-[11px] text-emerald-300 font-semibold mt-0.5">Squad 3+ saves ₹300/seat • Squad 6+ saves ₹500/seat</div>
+                      </div>
+                      <div class="flex items-center gap-3 bg-white/10 p-1.5 rounded-2xl border border-white/15 backdrop-blur shrink-0">
+                        <span class="text-xs font-bold text-white pl-2">Seats:</span>
+                        <div class="flex items-center gap-1">
+                          <button type="button" id="detailSeatsDecBtn" class="w-8 h-8 rounded-xl bg-white/20 hover:bg-white/30 text-white font-bold flex items-center justify-center transition-colors">-</button>
+                          <span id="detailSeatsCount" class="w-8 text-center text-sm font-extrabold text-white">1</span>
+                          <button type="button" id="detailSeatsIncBtn" class="w-8 h-8 rounded-xl bg-white/20 hover:bg-white/30 text-white font-bold flex items-center justify-center transition-colors">+</button>
+                        </div>
+                      </div>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                      <button type="button" id="openWaitlistModalBtn"
-                        class="px-4 py-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">
-                        Future Batch Alert
-                      </button>
-                      <button type="button" id="joinBookNowBtn"
-                        class="flex-1 sm:flex-initial px-7 py-3.5 rounded-2xl text-sm font-bold flex items-center justify-center gap-2 transition-all shadow-sm bg-brand-600 hover:bg-brand-700 text-white">
-                        <i data-lucide="ticket" class="w-4 h-4"></i>
-                        Join &amp; Book Now
-                      </button>
+
+                    <div class="pt-3 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-3">
+                      <div class="text-xs text-brand-100">
+                        Total Payable: <strong id="detailTotalPreview" class="text-lg text-amber-300 font-extrabold ml-1">${formatINR(trip.price)}</strong>
+                      </div>
+                      <div class="flex items-center gap-2 w-full sm:w-auto">
+                        <button type="button" id="openWaitlistModalBtn"
+                          class="px-3.5 py-3 rounded-2xl border border-white/25 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold whitespace-nowrap">
+                          Batch Alert
+                        </button>
+                        <button type="button" id="joinBookNowBtn"
+                          class="flex-1 sm:flex-initial px-7 py-3.5 rounded-2xl text-sm font-extrabold flex items-center justify-center gap-2 transition-all shadow-md bg-emerald-500 hover:bg-emerald-600 text-slate-950 whitespace-nowrap">
+                          <i data-lucide="ticket" class="w-4.5 h-4.5"></i>
+                          Proceed to Instant UPI Booking
+                        </button>
+                      </div>
                     </div>
                   </div>
                 `}
@@ -4116,26 +4625,58 @@
         if (opBtn) opBtn.addEventListener('click', () => downloadOfflineTripPacket(trip.id));
         const brBtn = document.getElementById('detailBrochureBtn');
         if (brBtn) brBtn.addEventListener('click', () => downloadTripBrochure(trip.id));
+
+        let selectedDetailSeats = 1;
+        const decBtn = document.getElementById('detailSeatsDecBtn');
+        const incBtn = document.getElementById('detailSeatsIncBtn');
+        const cntSpan = document.getElementById('detailSeatsCount');
+        const prevSpan = document.getElementById('detailTotalPreview');
+
+        const updateDetailBookingPreview = () => {
+          if (cntSpan) cntSpan.textContent = selectedDetailSeats;
+          if (prevSpan) {
+            const sqDisc = getSquadDiscountPerSeat(selectedDetailSeats) * selectedDetailSeats;
+            const total = Math.max(0, (trip.price * selectedDetailSeats) - sqDisc);
+            prevSpan.textContent = formatINR(total);
+          }
+        };
+
+        if (decBtn) decBtn.addEventListener('click', () => {
+          if (selectedDetailSeats > 1) {
+            selectedDetailSeats--;
+            updateDetailBookingPreview();
+          }
+        });
+        if (incBtn) incBtn.addEventListener('click', () => {
+          if (selectedDetailSeats < left) {
+            selectedDetailSeats++;
+            updateDetailBookingPreview();
+          } else {
+            showToast(`Only ${left} seats available for this trip.`, 'info');
+          }
+        });
+
         const joinBtn = document.getElementById('joinBookNowBtn');
         if (joinBtn && !isSoldOut) {
           joinBtn.addEventListener('click', () => {
+            const u = getCurrentUser() || state.travelerProfile;
             state.checkoutDraft = {
               tripId: trip.id,
-              customerName: '',
-              phone: '',
-              email: '',
-              seats: 1,
-              tipPreset: 0, // 0, 100, 250, 500, 'custom'
+              customerName: u ? (u.name || '') : '',
+              phone: u ? (u.phone || '') : '',
+              email: u ? (u.email || '') : '',
+              seats: selectedDetailSeats,
+              tipPreset: 0,
               tipCustom: '',
               tipAmount: 0,
               referralInput: '',
               referralApplied: false,
               useLoyalty: false,
               splitCount: 1,
-              seatPref: 'Window',
-              roomPref: 'Triple Sharing',
-              mealPref: 'Veg',
-              emergencyPhone: '',
+              seatPref: (u && u.seatPref) || 'Window',
+              roomPref: (u && u.roomPref) || 'Triple Sharing',
+              mealPref: (u && u.mealPref) || 'Veg',
+              emergencyPhone: (u && u.emergencyContact) || '',
               waiverAccepted: true,
               addons: [],
               paymentMode: 'full', // 'full' | 'deposit'
@@ -4337,8 +4878,9 @@
               <!-- Form Column -->
               <form id="checkoutForm" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5" novalidate>
                 <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-brand-50/70 border border-brand-200 text-[11px] mb-3">
-                      <span class="font-bold text-brand-900">Repeat Traveler?</span>
+                      <span class="font-bold text-brand-900">${getCurrentUser() ? `Signed in as ${escapeHtml(getCurrentUser().name)}` : 'Repeat Traveler?'}</span>
                       <div class="flex items-center gap-1.5">
+                        ${!getCurrentUser() ? `<a href="${escapeHtml(getLoginPageUrl('login'))}" class="px-2.5 py-1 rounded-lg bg-brand-600 text-white font-bold">Sign In</a>` : ''}
                         ${state.travelerProfile ? `<button type="button" id="autofillProfileBtn" class="px-2.5 py-1 rounded-lg bg-brand-600 text-white font-bold">Autofill Saved</button>` : ''}
                         <button type="button" id="saveProfileBtn" class="px-2.5 py-1 rounded-lg bg-white border border-brand-300 text-brand-800 font-bold">Save Profile</button>
                       </div>
@@ -7950,6 +8492,19 @@
         exitAdminPortal(false);
       });
 
+      const headerAcctBtn = document.getElementById('headerAccountBtn');
+      if (headerAcctBtn) headerAcctBtn.addEventListener('click', openAccountModal);
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE_KEYS.currentUser || e.key === STORAGE_KEYS.users || e.key === STORAGE_KEYS.travelerProfile || e.key === STORAGE_KEYS.prefs) {
+          state.currentUser = safeReadStorage(STORAGE_KEYS.currentUser, null);
+          state.users = safeReadStorage(STORAGE_KEYS.users, []);
+          state.travelerProfile = safeReadStorage(STORAGE_KEYS.travelerProfile, null);
+          state.uiPrefs = safeReadStorage(STORAGE_KEYS.prefs, state.uiPrefs);
+          render();
+        }
+      });
+
       document.getElementById('footerResetDemoBtn').addEventListener('click', () => {
         openModal(`
           <div class="p-6">
@@ -8016,6 +8571,16 @@
         } else if (hash === '#tools') {
           state.mode = 'customer';
           state.customerView = 'tools';
+        } else if (hash === '#login') {
+          window.location.href = getLoginPageUrl('login');
+          return;
+        } else if (hash === '#register') {
+          window.location.href = getLoginPageUrl('register');
+          return;
+        } else if (hash === '#account') {
+          state.mode = 'customer';
+          state.customerView = 'gallery';
+          setTimeout(openAccountModal, 80);
         } else if (state.mode === 'admin') {
           state.mode = 'customer';
           state.customerView = 'gallery';

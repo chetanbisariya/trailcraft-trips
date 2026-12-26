@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In &amp; Register — Tasya Trips</title>
+  <meta name="theme-color" content="#2f6860" />
+  <meta name="description" content="Sign in or create your Tasya Trips traveler account for faster checkout, saved preferences, and easy booking tracking." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23204e49'/%3E%3Cstop offset='100%25' stop-color='%23569188'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath fill='%23fff' transform='translate(14,14) scale(1.5)' d='M12 1.8l1.65 4.45 2.4-.9-1.05 3.65 3.6-.85-.7 2.25 3.1 1.45-2.95 1.8.8 2.15-4.35-.35.35 3.3-2.1-.6V22h-1.5v-3.85l-2.1.6.35-3.3-4.35.35.8-2.15-2.95-1.8 3.1-1.45-.7-2.25 3.6.85-1.05-3.65 2.4.9L12 1.8z'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f2f7f6',
+              100: '#e0edea',
+              200: '#c2dbd6',
+              300: '#98c0b8',
+              400: '#679e95',
+              500: '#438178',
+              600: '#2f6860',
+              700: '#25534d',
+              800: '#204440',
+              900: '#1a3734',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f6f8f7;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-nav {
+      background: rgba(246, 248, 247, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .fade-in {
+      animation: fadeIn 0.24s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter {
+      animation: toastSlide 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes toastSlide {
+      from { opacity: 0; transform: translateY(16px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    html.dark body { background-color: #0b1120 !important; color: #f1f5f9 !important; }
+    html.dark .glass-nav { background: rgba(15, 23, 42, 0.92) !important; border-color: #1e293b !important; }
+    html.dark .bg-white { background-color: #111827 !important; color: #f1f5f9 !important; }
+    html.dark .bg-slate-50 { background-color: #1e293b !important; }
+    html.dark .bg-slate-100 { background-color: #1e293b !important; }
+    html.dark .border-slate-200, html.dark .border-slate-200\/90, html.dark .border-slate-200\/80 { border-color: #334155 !important; }
+    html.dark .text-slate-900, html.dark .text-slate-800 { color: #f8fafc !important; }
+    html.dark .text-slate-700, html.dark .text-slate-600 { color: #cbd5e1 !important; }
+    html.dark .text-slate-500, html.dark .text-slate-400 { color: #94a3b8 !important; }
+    html.dark input { background-color: #0f172a !important; color: #f8fafc !important; border-color: #334155 !important; }
+    html.dark footer { background-color: #0f172a !important; border-color: #1e293b !important; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#f6f8f7] text-slate-800">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-40 glass-nav border-b border-slate-200/80">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <a id="brandBackLink" href="index.html" class="flex items-center gap-2.5 group min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#204e49] via-[#2f6860] to-[#569188] text-white flex items-center justify-center shadow-sm group-hover:from-[#1a3f3b] group-hover:to-[#438178] transition-all shrink-0">
+          <svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor" aria-hidden="true"><path d="M12 1.8l1.65 4.45 2.4-.9-1.05 3.65 3.6-.85-.7 2.25 3.1 1.45-2.95 1.8.8 2.15-4.35-.35.35 3.3-2.1-.6V22h-1.5v-3.85l-2.1.6.35-3.3-4.35.35.8-2.15-2.95-1.8 3.1-1.45-.7-2.25 3.6.85-1.05-3.65 2.4.9L12 1.8z"/></svg>
+        </div>
+        <div class="min-w-0">
+          <div id="companyNameLabel" class="text-sm sm:text-base font-bold text-slate-900 leading-tight truncate">Tasya Trips</div>
+          <div class="text-[11px] text-slate-500 hidden sm:block leading-tight truncate">Take the trip. We'll hold the map.</div>
+        </div>
+      </a>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <a id="backToTripsBtn" href="index.html"
+          class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+          <span>Back to Trips</span>
+        </a>
+        <button id="themeToggleBtn" type="button" title="Toggle Dark Mode" aria-label="Toggle Dark Mode"
+          class="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 inline-flex items-center justify-center transition-colors">
+          <i data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
+    <div class="w-full max-w-4xl bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 fade-in">
+
+      <!-- Left Editorial Panel (Desktop) -->
+      <aside class="hidden lg:flex lg:col-span-5 flex-col justify-between p-8 text-white bg-gradient-to-br from-[#1b3a37] via-[#26524d] to-[#3d7870] relative overflow-hidden">
+        <div class="absolute -right-14 -top-14 w-56 h-56 rounded-full bg-white/10 blur-3xl pointer-events-none"></div>
+        <div class="absolute -left-12 -bottom-12 w-52 h-52 rounded-full bg-emerald-200/10 blur-3xl pointer-events-none"></div>
+
+        <div class="relative space-y-5">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f0ebe1]/15 border border-[#f0ebe1]/25 text-[#f0ebe1] text-[11px] font-semibold tracking-wide">
+            <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+            <span>Traveler Account</span>
+          </div>
+
+          <div class="space-y-2.5">
+            <h1 class="text-2xl font-extrabold tracking-tight leading-snug">Your next escape, saved in one calm place.</h1>
+            <p class="text-sm text-emerald-50/85 leading-relaxed">Sign in to autofill checkouts in seconds, track verified bookings, and keep your travel preferences ready for every trip.</p>
+          </div>
+
+          <div class="space-y-3 pt-2">
+            <div class="flex items-start gap-3">
+              <div class="w-8 h-8 rounded-xl bg-white/12 flex items-center justify-center shrink-0">
+                <i data-lucide="zap" class="w-4 h-4 text-[#f0ebe1]"></i>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-white">10-second checkouts</div>
+                <div class="text-[11px] text-emerald-50/75">Name, phone, seat &amp; meal preferences autofilled.</div>
+              </div>
+            </div>
+            <div class="flex items-start gap-3">
+              <div class="w-8 h-8 rounded-xl bg-white/12 flex items-center justify-center shrink-0">
+                <i data-lucide="ticket" class="w-4 h-4 text-[#f0ebe1]"></i>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-white">Bookings &amp; boarding passes</div>
+                <div class="text-[11px] text-emerald-50/75">Jump straight to your confirmed trips anytime.</div>
+              </div>
+            </div>
+            <div class="flex items-start gap-3">
+              <div class="w-8 h-8 rounded-xl bg-white/12 flex items-center justify-center shrink-0">
+                <i data-lucide="shield-check" class="w-4 h-4 text-[#f0ebe1]"></i>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-white">Private local demo storage</div>
+                <div class="text-[11px] text-emerald-50/75">Passwords are salted &amp; hashed before saving in your browser.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="relative pt-8 border-t border-white/15 mt-8">
+          <div class="text-xs font-semibold text-[#f0ebe1]">Weekend escapes &amp; international trips</div>
+          <div class="text-[11px] text-emerald-50/70 mt-0.5">Coorg • Gokarna • Chikmagalur • Bali • Vietnam</div>
+        </div>
+      </aside>
+
+      <!-- Right Auth Card Panel -->
+      <section class="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center">
+        <!-- Mobile Header -->
+        <div class="lg:hidden mb-5 text-center">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-[11px] font-semibold mb-2">
+            <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+            <span>Traveler Account</span>
+          </div>
+          <h1 class="text-xl font-extrabold text-slate-900">Welcome to Tasya Trips</h1>
+          <p class="text-xs text-slate-500 mt-1">Sign in or create an account for faster bookings.</p>
+        </div>
+
+        <!-- Already Logged In View -->
+        <div id="signedInPanel" class="hidden space-y-5 text-center py-4">
+          <div id="signedInAvatar" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#204e49] to-[#438178] text-white font-extrabold text-xl flex items-center justify-center mx-auto shadow-sm">TT</div>
+          <div>
+            <div class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold mb-2">
+              <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+              Signed In
+            </div>
+            <h2 id="signedInName" class="text-xl font-extrabold text-slate-900"></h2>
+            <p id="signedInEmail" class="text-xs text-slate-500 mt-0.5"></p>
+            <p id="signedInPhone" class="text-xs text-slate-500"></p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+            <a id="continueTripsBtn" href="index.html"
+              class="flex-1 py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors">
+              <i data-lucide="map" class="w-4 h-4"></i>
+              <span>Continue to Trips</span>
+            </a>
+            <button id="signedInLogoutBtn" type="button"
+              class="py-3 px-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 text-slate-700 text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Tabs + Auth Forms -->
+        <div id="authFormsWrapper" class="space-y-5">
+          <!-- Mode Tabs -->
+          <div id="authTabs" class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 border border-slate-200/80" role="tablist" aria-label="Account Action">
+            <button id="tabLoginBtn" type="button" role="tab" aria-selected="true"
+              class="py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-slate-900 shadow-sm">
+              Sign In
+            </button>
+            <button id="tabRegisterBtn" type="button" role="tab" aria-selected="false"
+              class="py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900">
+              Create Account
+            </button>
+          </div>
+
+          <!-- Inline Alert Banner -->
+          <div id="authAlert" class="hidden px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-start gap-2"></div>
+
+          <!-- SIGN IN FORM -->
+          <form id="loginForm" class="space-y-4" novalidate>
+            <div class="hidden lg:block">
+              <h2 class="text-xl font-extrabold text-slate-900">Welcome back</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Sign in with your email address or mobile number.</p>
+            </div>
+
+            <div>
+              <label for="loginIdentifier" class="block text-xs font-semibold text-slate-700 mb-1.5">Email or 10-digit Phone</label>
+              <div class="relative">
+                <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input id="loginIdentifier" type="text" autocomplete="username" required
+                  placeholder="you@example.com or 9876543210"
+                  class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="loginPassword" class="block text-xs font-semibold text-slate-700">Password</label>
+                <button id="openForgotBtn" type="button" class="text-[11px] font-semibold text-brand-700 hover:text-brand-800 hover:underline">
+                  Forgot password?
+                </button>
+              </div>
+              <div class="relative">
+                <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input id="loginPassword" type="password" autocomplete="current-password" required
+                  placeholder="Enter your password"
+                  class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+                <button type="button" data-toggle-pwd="loginPassword" aria-label="Toggle password visibility"
+                  class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700">
+                  <i data-lucide="eye" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs">
+              <label class="inline-flex items-center gap-2 text-slate-600 cursor-pointer select-none">
+                <input id="loginRemember" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+                <span>Keep me signed in</span>
+              </label>
+              <button type="button" id="switchToRegisterHint" class="font-semibold text-brand-700 hover:underline">New here?</button>
+            </div>
+
+            <button id="loginSubmitBtn" type="submit"
+              class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors shadow-sm">
+              <i data-lucide="log-in" class="w-4 h-4"></i>
+              <span>Sign In</span>
+            </button>
+          </form>
+
+          <!-- REGISTER FORM -->
+          <form id="registerForm" class="hidden space-y-3.5" novalidate>
+            <div class="hidden lg:block">
+              <h2 class="text-xl font-extrabold text-slate-900">Create your account</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Save your details once for effortless trip bookings.</p>
+            </div>
+
+            <div>
+              <label for="regName" class="block text-xs font-semibold text-slate-700 mb-1">Full Name <span class="text-rose-500">*</span></label>
+              <div class="relative">
+                <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input id="regName" type="text" autocomplete="name" required placeholder="e.g., Ananya Sharma"
+                  class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="regEmail" class="block text-xs font-semibold text-slate-700 mb-1">Email Address <span class="text-rose-500">*</span></label>
+                <div class="relative">
+                  <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                  <input id="regEmail" type="email" autocomplete="email" required placeholder="you@example.com"
+                    class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+                </div>
+              </div>
+              <div>
+                <label for="regPhone" class="block text-xs font-semibold text-slate-700 mb-1">Phone / WhatsApp <span class="text-rose-500">*</span></label>
+                <div class="relative">
+                  <i data-lucide="phone" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                  <input id="regPhone" type="tel" autocomplete="tel" required placeholder="10-digit mobile"
+                    class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="regPassword" class="block text-xs font-semibold text-slate-700 mb-1">Password <span class="text-rose-500">*</span></label>
+                <div class="relative">
+                  <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                  <input id="regPassword" type="password" autocomplete="new-password" required placeholder="Min 6 characters"
+                    class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+                  <button type="button" data-toggle-pwd="regPassword" aria-label="Toggle password visibility"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label for="regConfirm" class="block text-xs font-semibold text-slate-700 mb-1">Confirm Password <span class="text-rose-500">*</span></label>
+                <div class="relative">
+                  <i data-lucide="shield" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                  <input id="regConfirm" type="password" autocomplete="new-password" required placeholder="Re-enter password"
+                    class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+                  <button type="button" data-toggle-pwd="regConfirm" aria-label="Toggle confirm password visibility"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Password Strength Bar -->
+            <div id="pwdStrengthWrap" class="hidden space-y-1">
+              <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                <div id="pwdStrengthBar" class="h-full w-0 rounded-full transition-all duration-200"></div>
+              </div>
+              <div id="pwdStrengthLabel" class="text-[11px] font-medium text-slate-500"></div>
+            </div>
+
+            <label class="flex items-start gap-2 text-xs text-slate-600 cursor-pointer select-none pt-0.5">
+              <input id="regTerms" type="checkbox" checked class="w-4 h-4 mt-0.5 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+              <span>I agree to store my demo account locally in this browser for booking autofill and tracking.</span>
+            </label>
+
+            <button id="registerSubmitBtn" type="submit"
+              class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors shadow-sm">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+              <span>Create Account</span>
+            </button>
+          </form>
+
+          <!-- FORGOT PASSWORD FORM -->
+          <form id="forgotForm" class="hidden space-y-4" novalidate>
+            <div>
+              <button id="backToLoginFromForgot" type="button"
+                class="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900 mb-2">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                Back to Sign In
+              </button>
+              <h2 class="text-xl font-extrabold text-slate-900">Reset password</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Verify your registered email and phone number to set a new password in this browser.</p>
+            </div>
+
+            <div>
+              <label for="forgotEmail" class="block text-xs font-semibold text-slate-700 mb-1">Registered Email</label>
+              <input id="forgotEmail" type="email" required placeholder="you@example.com"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+            </div>
+
+            <div>
+              <label for="forgotPhone" class="block text-xs font-semibold text-slate-700 mb-1">Registered 10-digit Phone</label>
+              <input id="forgotPhone" type="tel" required placeholder="10-digit mobile number"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+            </div>
+
+            <div>
+              <label for="forgotNewPwd" class="block text-xs font-semibold text-slate-700 mb-1">New Password</label>
+              <input id="forgotNewPwd" type="password" required placeholder="Min 6 characters"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+            </div>
+
+            <button id="forgotSubmitBtn" type="submit"
+              class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors">
+              <i data-lucide="key-round" class="w-4 h-4"></i>
+              <span>Update Password</span>
+            </button>
+          </form>
+
+          <!-- Footer Divider -->
+          <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
+            <span>Demo mode • Saved locally via <code class="font-mono text-slate-600">localStorage</code></span>
+            <a id="continueGuestLink" href="index.html" class="font-semibold text-brand-700 hover:underline">Continue as guest →</a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEYS = {
+        settings: 'trailcraft_settings_v1',
+        prefs: 'trailcraft_ui_prefs_v1',
+        users: 'tasya_users_v1',
+        currentUser: 'tasya_current_user_v1',
+        travelerProfile: 'tasya_traveler_profile_v1',
+      };
+
+      function safeRead(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (raw === null) return fallback;
+          const parsed = JSON.parse(raw);
+          return parsed === null || parsed === undefined ? fallback : parsed;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function safeWrite(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      function getSafeReturnUrl() {
+        const params = new URLSearchParams(window.location.search);
+        const raw = (params.get('return') || '').trim();
+        if (!raw) return 'index.html';
+        // Allow only local relative page links like index.html, wanderpay.html, optionally with #hash
+        if (/^[a-zA-Z0-9._-]+\.html(?:#[a-zA-Z0-9_=-]*)?$/.test(raw)) {
+          return raw;
+        }
+        return 'index.html';
+      }
+
+      function getInitials(name) {
+        const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+        if (parts.length === 0) return 'TT';
+        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      }
+
+      function normalizePhone(phone) {
+        return String(phone || '').replace(/\D/g, '').slice(-10);
+      }
+
+      function randomHex(bytes = 12) {
+        const arr = new Uint8Array(bytes);
+        if (window.crypto && window.crypto.getRandomValues) {
+          window.crypto.getRandomValues(arr);
+        } else {
+          for (let i = 0; i < bytes; i++) arr[i] = Math.floor(Math.random() * 256);
+        }
+        return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
+      }
+
+      // Pure JS SHA-256 fallback for contexts where crypto.subtle is unavailable (e.g., restricted file://)
+      function sha256Fallback(ascii) {
+        function rightRotate(value, amount) { return (value >>> amount) | (value << (32 - amount)); }
+        const maxWord = Math.pow(2, 32);
+        const words = [];
+        const asciiBitLength = ascii.length * 8;
+        let hash = sha256Fallback.h = sha256Fallback.h || [];
+        let k = sha256Fallback.k = sha256Fallback.k || [];
+        let primeCounter = k.length;
+        const isComposite = {};
+        for (let candidate = 2; primeCounter < 64; candidate++) {
+          if (!isComposite[candidate]) {
+            for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+            hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+            k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+          }
+        }
+        ascii += '\x80';
+        while (ascii.length % 64 - 56) ascii += '\x00';
+        for (let i = 0; i < ascii.length; i++) {
+          const j = ascii.charCodeAt(i);
+          words[i >> 2] |= j << ((3 - i) % 4) * 8;
+        }
+        words[words.length] = (asciiBitLength / maxWord) | 0;
+        words[words.length] = asciiBitLength;
+        for (let j = 0; j < words.length;) {
+          const w = words.slice(j, j += 16);
+          const oldHash = hash;
+          hash = hash.slice(0, 8);
+          for (let i = 0; i < 64; i++) {
+            const w15 = w[i - 15], w2 = w[i - 2];
+            const a = hash[0], e = hash[4];
+            const temp1 = hash[7]
+              + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+              + ((e & hash[5]) ^ ((~e) & hash[6]))
+              + k[i]
+              + (w[i] = (i < 16) ? w[i] : (
+                w[i - 16]
+                + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+                + w[i - 7]
+                + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+              ) | 0);
+            const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+              + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+            hash = [(temp1 + temp2) | 0].concat(hash);
+            hash[4] = (hash[4] + temp1) | 0;
+          }
+          for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+        }
+        let result = '';
+        for (let i = 0; i < 8; i++) {
+          for (let j = 3; j + 1; j--) {
+            const b = (hash[i] >> (j * 8)) & 255;
+            result += ((b < 16) ? 0 : '') + b.toString(16);
+          }
+        }
+        return result;
+      }
+
+      async function hashPassword(password, salt) {
+        const input = `${salt}:${password}`;
+        try {
+          if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+            const data = new TextEncoder().encode(input);
+            const digest = await window.crypto.subtle.digest('SHA-256', data);
+            return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+          }
+        } catch {
+          // Fall back below
+        }
+        return sha256Fallback(unescape(encodeURIComponent(input)));
+      }
+
+      function showToast(msg, type = 'success') {
+        const wrap = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        const cls = type === 'error'
+          ? 'bg-rose-600 text-white'
+          : type === 'info'
+            ? 'bg-slate-900 text-white'
+            : 'bg-brand-700 text-white';
+        el.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold max-w-xs ${cls}`;
+        el.textContent = msg;
+        wrap.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.2s ease';
+          setTimeout(() => el.remove(), 220);
+        }, 2800);
+      }
+
+      function setAlert(msg, type = 'error') {
+        const box = document.getElementById('authAlert');
+        if (!msg) {
+          box.className = 'hidden';
+          box.textContent = '';
+          return;
+        }
+        const styles = type === 'success'
+          ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+          : 'bg-rose-50 border border-rose-200 text-rose-700';
+        box.className = `px-3.5 py-2.5 rounded-xl text-xs font-semibold ${styles}`;
+        box.textContent = msg;
+      }
+
+      function refreshIcons() {
+        if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+      }
+
+      function buildSessionUser(user, remember = true) {
+        return {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          phone: user.phone,
+          seatPref: user.seatPref || '',
+          roomPref: user.roomPref || '',
+          mealPref: user.mealPref || '',
+          emergencyContact: user.emergencyContact || '',
+          createdAt: user.createdAt,
+          loggedInAt: new Date().toISOString(),
+          remember: Boolean(remember),
+        };
+      }
+
+      function syncTravelerProfile(user) {
+        safeWrite(STORAGE_KEYS.travelerProfile, {
+          name: user.name || '',
+          phone: user.phone || '',
+          email: user.email || '',
+          seatPref: user.seatPref || '',
+          roomPref: user.roomPref || '',
+          mealPref: user.mealPref || '',
+          emergencyContact: user.emergencyContact || '',
+        });
+      }
+
+      const returnUrl = getSafeReturnUrl();
+      document.getElementById('brandBackLink').href = returnUrl;
+      document.getElementById('backToTripsBtn').href = returnUrl;
+      document.getElementById('continueTripsBtn').href = returnUrl;
+      document.getElementById('continueGuestLink').href = returnUrl;
+
+      const settings = safeRead(STORAGE_KEYS.settings, {});
+      if (settings && settings.companyName) {
+        document.getElementById('companyNameLabel').textContent = settings.companyName;
+        document.title = `Sign In & Register — ${settings.companyName}`;
+      }
+
+      // Theme sync
+      const uiPrefs = safeRead(STORAGE_KEYS.prefs, { dark: false, lang: 'en' });
+      function applyTheme() {
+        document.documentElement.classList.toggle('dark', Boolean(uiPrefs.dark));
+        const btn = document.getElementById('themeToggleBtn');
+        btn.innerHTML = `<i data-lucide="${uiPrefs.dark ? 'sun' : 'moon'}" class="w-4 h-4"></i>`;
+        refreshIcons();
+      }
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        uiPrefs.dark = !uiPrefs.dark;
+        safeWrite(STORAGE_KEYS.prefs, uiPrefs);
+        applyTheme();
+      });
+      applyTheme();
+
+      // View switcher
+      const tabLoginBtn = document.getElementById('tabLoginBtn');
+      const tabRegisterBtn = document.getElementById('tabRegisterBtn');
+      const authTabs = document.getElementById('authTabs');
+      const loginForm = document.getElementById('loginForm');
+      const registerForm = document.getElementById('registerForm');
+      const forgotForm = document.getElementById('forgotForm');
+      const signedInPanel = document.getElementById('signedInPanel');
+      const authFormsWrapper = document.getElementById('authFormsWrapper');
+
+      const activeTabCls = 'py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-slate-900 shadow-sm';
+      const idleTabCls = 'py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900';
+
+      function showView(mode) {
+        setAlert('');
+        authTabs.classList.toggle('hidden', mode === 'forgot');
+        loginForm.classList.toggle('hidden', mode !== 'login');
+        registerForm.classList.toggle('hidden', mode !== 'register');
+        forgotForm.classList.toggle('hidden', mode !== 'forgot');
+
+        tabLoginBtn.className = mode === 'login' ? activeTabCls : idleTabCls;
+        tabRegisterBtn.className = mode === 'register' ? activeTabCls : idleTabCls;
+        tabLoginBtn.setAttribute('aria-selected', mode === 'login' ? 'true' : 'false');
+        tabRegisterBtn.setAttribute('aria-selected', mode === 'register' ? 'true' : 'false');
+        refreshIcons();
+      }
+
+      function renderSignedInState() {
+        const current = safeRead(STORAGE_KEYS.currentUser, null);
+        if (current && current.id && current.email) {
+          authFormsWrapper.classList.add('hidden');
+          signedInPanel.classList.remove('hidden');
+          document.getElementById('signedInAvatar').textContent = getInitials(current.name);
+          document.getElementById('signedInName').textContent = current.name || 'Traveler';
+          document.getElementById('signedInEmail').textContent = current.email || '';
+          document.getElementById('signedInPhone').textContent = current.phone ? `+91 ${current.phone}` : '';
+          refreshIcons();
+          return true;
+        }
+        authFormsWrapper.classList.remove('hidden');
+        signedInPanel.classList.add('hidden');
+        return false;
+      }
+
+      document.getElementById('signedInLogoutBtn').addEventListener('click', () => {
+        try { localStorage.removeItem(STORAGE_KEYS.currentUser); } catch {}
+        showToast('Signed out successfully.', 'info');
+        renderSignedInState();
+        showView('login');
+      });
+
+      tabLoginBtn.addEventListener('click', () => showView('login'));
+      tabRegisterBtn.addEventListener('click', () => showView('register'));
+      document.getElementById('switchToRegisterHint').addEventListener('click', () => showView('register'));
+      document.getElementById('openForgotBtn').addEventListener('click', () => showView('forgot'));
+      document.getElementById('backToLoginFromForgot').addEventListener('click', () => showView('login'));
+
+      // Password eye toggles
+      document.querySelectorAll('[data-toggle-pwd]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-toggle-pwd');
+          const input = document.getElementById(targetId);
+          if (!input) return;
+          const reveal = input.type === 'password';
+          input.type = reveal ? 'text' : 'password';
+          btn.innerHTML = `<i data-lucide="${reveal ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+          refreshIcons();
+        });
+      });
+
+      // Live password strength indicator
+      const regPwdInput = document.getElementById('regPassword');
+      regPwdInput.addEventListener('input', () => {
+        const val = regPwdInput.value || '';
+        const wrap = document.getElementById('pwdStrengthWrap');
+        const bar = document.getElementById('pwdStrengthBar');
+        const label = document.getElementById('pwdStrengthLabel');
+        if (!val) {
+          wrap.classList.add('hidden');
+          return;
+        }
+        wrap.classList.remove('hidden');
+        let score = 0;
+        if (val.length >= 6) score++;
+        if (val.length >= 10) score++;
+        if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
+        if (/\d/.test(val)) score++;
+        if (/[^A-Za-z0-9]/.test(val)) score++;
+        if (score <= 1) {
+          bar.style.width = '28%';
+          bar.className = 'h-full rounded-full transition-all duration-200 bg-rose-400';
+          label.textContent = 'Weak — add more characters or numbers';
+        } else if (score <= 3) {
+          bar.style.width = '64%';
+          bar.className = 'h-full rounded-full transition-all duration-200 bg-amber-400';
+          label.textContent = 'Good password';
+        } else {
+          bar.style.width = '100%';
+          bar.className = 'h-full rounded-full transition-all duration-200 bg-brand-500';
+          label.textContent = 'Strong password';
+        }
+      });
+
+      // Sign In handler
+      loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        setAlert('');
+        const identifierRaw = document.getElementById('loginIdentifier').value.trim();
+        const password = document.getElementById('loginPassword').value;
+        const remember = document.getElementById('loginRemember').checked;
+
+        if (!identifierRaw || !password) {
+          setAlert('Please enter your email or phone number and password.');
+          return;
+        }
+
+        const users = safeRead(STORAGE_KEYS.users, []);
+        const idLower = identifierRaw.toLowerCase();
+        const idDigits = normalizePhone(identifierRaw);
+
+        const user = users.find(u =>
+          (u.email && u.email.toLowerCase() === idLower) ||
+          (idDigits.length === 10 && normalizePhone(u.phone) === idDigits)
+        );
+
+        if (!user) {
+          setAlert('No account found with that email or phone number. Create an account to get started.');
+          return;
+        }
+
+        const computed = await hashPassword(password, user.salt || '');
+        if (computed !== user.passwordHash) {
+          setAlert('Incorrect password. Please try again or use Forgot password.');
+          return;
+        }
+
+        const session = buildSessionUser(user, remember);
+        safeWrite(STORAGE_KEYS.currentUser, session);
+        syncTravelerProfile(user);
+        setAlert(`Welcome back, ${user.name}! Redirecting...`, 'success');
+        showToast(`Signed in as ${user.name}`, 'success');
+        setTimeout(() => { window.location.href = returnUrl; }, 450);
+      });
+
+      // Register handler
+      registerForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        setAlert('');
+        const name = document.getElementById('regName').value.trim();
+        const email = document.getElementById('regEmail').value.trim().toLowerCase();
+        const phoneDigits = normalizePhone(document.getElementById('regPhone').value);
+        const password = document.getElementById('regPassword').value;
+        const confirm = document.getElementById('regConfirm').value;
+        const agreed = document.getElementById('regTerms').checked;
+
+        if (name.length < 2) {
+          setAlert('Please enter your full name.');
+          return;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          setAlert('Please enter a valid email address.');
+          return;
+        }
+        if (phoneDigits.length !== 10) {
+          setAlert('Please enter a valid 10-digit mobile number.');
+          return;
+        }
+        if (password.length < 6) {
+          setAlert('Password must be at least 6 characters long.');
+          return;
+        }
+        if (password !== confirm) {
+          setAlert('Passwords do not match.');
+          return;
+        }
+        if (!agreed) {
+          setAlert('Please confirm the local browser account storage checkbox to continue.');
+          return;
+        }
+
+        const users = safeRead(STORAGE_KEYS.users, []);
+        if (users.some(u => (u.email || '').toLowerCase() === email)) {
+          setAlert('An account with this email already exists. Please sign in instead.');
+          return;
+        }
+        if (users.some(u => normalizePhone(u.phone) === phoneDigits)) {
+          setAlert('An account with this phone number already exists. Please sign in instead.');
+          return;
+        }
+
+        const salt = randomHex(12);
+        const passwordHash = await hashPassword(password, salt);
+        const newUser = {
+          id: `usr-${Date.now().toString(36)}-${randomHex(3)}`,
+          name,
+          email,
+          phone: phoneDigits,
+          salt,
+          passwordHash,
+          seatPref: 'Window',
+          roomPref: 'Triple Sharing',
+          mealPref: 'Veg',
+          emergencyContact: '',
+          createdAt: new Date().toISOString(),
+        };
+
+        users.push(newUser);
+        safeWrite(STORAGE_KEYS.users, users);
+        safeWrite(STORAGE_KEYS.currentUser, buildSessionUser(newUser, true));
+        syncTravelerProfile(newUser);
+
+        setAlert(`Account created! Welcome to Tasya Trips, ${name}. Redirecting...`, 'success');
+        showToast('Account created & signed in!', 'success');
+        setTimeout(() => { window.location.href = returnUrl; }, 550);
+      });
+
+      // Forgot Password (demo local reset)
+      forgotForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        setAlert('');
+        const email = document.getElementById('forgotEmail').value.trim().toLowerCase();
+        const phoneDigits = normalizePhone(document.getElementById('forgotPhone').value);
+        const newPwd = document.getElementById('forgotNewPwd').value;
+
+        if (!email || phoneDigits.length !== 10) {
+          setAlert('Please enter your registered email and 10-digit phone number.');
+          return;
+        }
+        if (newPwd.length < 6) {
+          setAlert('New password must be at least 6 characters long.');
+          return;
+        }
+
+        const users = safeRead(STORAGE_KEYS.users, []);
+        const idx = users.findIndex(u => (u.email || '').toLowerCase() === email && normalizePhone(u.phone) === phoneDigits);
+        if (idx === -1) {
+          setAlert('No account matched that email and phone number.');
+          return;
+        }
+
+        const salt = randomHex(12);
+        users[idx].salt = salt;
+        users[idx].passwordHash = await hashPassword(newPwd, salt);
+        safeWrite(STORAGE_KEYS.users, users);
+
+        showView('login');
+        document.getElementById('loginIdentifier').value = email;
+        document.getElementById('loginPassword').value = '';
+        setAlert('Password updated! You can now sign in with your new password.', 'success');
+        showToast('Password updated successfully.', 'success');
+      });
+
+      // Initial boot
+      const params = new URLSearchParams(window.location.search);
+      const initialMode = params.get('mode') === 'register' || window.location.hash === '#register' ? 'register' : 'login';
+      if (!renderSignedInState()) {
+        showView(initialMode);
+      }
+      refreshIcons();
+    })();
+  </script>
+</body>
+</html>

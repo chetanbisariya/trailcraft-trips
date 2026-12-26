@@ -1,0 +1,14 @@
+{
+  "name": "trailcraft-trips",
+  "version": "1.0.0",
+  "description": "Tasya Trips E2E tests",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:codegen": "playwright codegen"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.42.0",
+    "serve": "^14.2.1"
+  }
+}
