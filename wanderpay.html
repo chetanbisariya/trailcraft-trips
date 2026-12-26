@@ -4994,32 +4994,6 @@
                   ` : ''}
                 </div>
 
-                <!-- Visual Tempo Traveller Seat Map (2×1 Layout) -->
-                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-                  <div class="flex items-center justify-between gap-2">
-                    <div class="text-xs font-bold text-slate-900">Pick Vehicle Seats (Tempo Traveller 2×1)</div>
-                    <span class="text-[11px] font-semibold text-brand-700">Selected: ${(draft.pickedSeats || []).length}/${draft.seats}</span>
-                  </div>
-                  <div class="grid grid-cols-4 gap-1.5 max-w-[260px]">
-                    ${(() => {
-                      const seatLabels = ['1A','1B','','1C','2A','2B','','2C','3A','3B','','3C','4A','4B','','4C','5A','5B','5C','5D'];
-                      const bookedNums = state.bookings.filter(b => b.tripId === trip.id && b.status === 'Confirmed').flatMap(b => b.pickedSeats || []);
-                      const picked = draft.pickedSeats || [];
-                      return seatLabels.map(s => {
-                        if (!s) return `<div></div>`;
-                        const taken = bookedNums.includes(s);
-                        const active = picked.includes(s);
-                        return `<button type="button" data-seat-code="${s}" ${taken ? 'disabled' : ''}
-                          class="py-1.5 rounded-lg text-[10px] font-bold border transition-colors ${
-                            taken ? 'bg-slate-200 text-slate-400 border-slate-300 cursor-not-allowed'
-                              : active ? 'bg-brand-600 text-white border-brand-600'
-                              : 'bg-white text-slate-700 border-slate-300 hover:border-brand-400'
-                          }">${s}</button>`;
-                      }).join('');
-                    })()}
-                  </div>
-                </div>
-
                 <!-- Paid Add-On Upsells -->
                 <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-2.5">
                   <div class="text-xs font-bold text-slate-900">Optional Trip Add-Ons</div>
@@ -5238,20 +5212,6 @@
         const mpEl = document.getElementById('coMealPref'); if (mpEl) mpEl.addEventListener('change', e => { draft.mealPref = e.target.value; });
         const emEl = document.getElementById('coEmergency'); if (emEl) emEl.addEventListener('input', e => { draft.emergencyPhone = e.target.value; });
         const wvEl = document.getElementById('coWaiver'); if (wvEl) wvEl.addEventListener('change', e => { draft.waiverAccepted = e.target.checked; });
-        root.querySelectorAll('[data-seat-code]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const code = btn.getAttribute('data-seat-code');
-            draft.pickedSeats = Array.isArray(draft.pickedSeats) ? draft.pickedSeats : [];
-            if (draft.pickedSeats.includes(code)) {
-              draft.pickedSeats = draft.pickedSeats.filter(x => x !== code);
-            } else if (draft.pickedSeats.length < draft.seats) {
-              draft.pickedSeats.push(code);
-            } else {
-              showToast(`You selected ${draft.seats} seat${draft.seats > 1 ? 's' : ''}. Deselect one first.`, 'warning');
-            }
-            render();
-          });
-        });
 
         const seatsInput = document.getElementById('coSeats');
         document.getElementById('seatsDecBtn').addEventListener('click', () => {
