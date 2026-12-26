@@ -1482,7 +1482,7 @@
                   <div class="flex items-center justify-between"><span class="font-extrabold text-brand-700">TASYA TRIPS</span><span class="font-mono font-bold text-slate-600">${escapeHtml(b.id)}</span></div>
                   <div class="text-sm font-extrabold text-slate-900">${escapeHtml(b.customerName)}</div>
                   <div class="text-slate-600">${escapeHtml(b.tripTitle)} • ${b.seats} seat(s)</div>
-                  <div class="text-[11px] font-semibold text-slate-700">Seat: ${escapeHtml(b.seatPref || 'Any')} • Ph: ${escapeHtml(b.phone)}</div>
+                  <div class="text-[11px] font-semibold text-slate-700">Ph: ${escapeHtml(b.phone)}</div>
                 </div>
               `).join('')}
             </div>
@@ -2031,13 +2031,7 @@
                 <input id="acctName" type="text" required value="${escapeHtml(user.name)}"
                   class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
               </div>
-              <div class="grid grid-cols-3 gap-2">
-                <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1" for="acctSeat">Seat</label>
-                  <select id="acctSeat" class="w-full px-2 py-2 rounded-xl border border-slate-200 text-xs bg-white">
-                    ${['Window', 'Aisle', 'Front'].map(v => `<option value="${v}" ${(user.seatPref || 'Window') === v ? 'selected' : ''}>${v}</option>`).join('')}
-                  </select>
-                </div>
+              <div class="grid grid-cols-2 gap-2">
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1" for="acctRoom">Room</label>
                   <select id="acctRoom" class="w-full px-2 py-2 rounded-xl border border-slate-200 text-xs bg-white">
@@ -2090,7 +2084,6 @@
           }
           const updatedPrefs = {
             name: newName,
-            seatPref: document.getElementById('acctSeat').value,
             roomPref: document.getElementById('acctRoom').value,
             mealPref: document.getElementById('acctMeal').value,
             emergencyContact: document.getElementById('acctEmergency').value.trim(),
@@ -2108,7 +2101,6 @@
             name: state.currentUser.name,
             phone: state.currentUser.phone,
             email: state.currentUser.email,
-            seatPref: state.currentUser.seatPref,
             roomPref: state.currentUser.roomPref,
             mealPref: state.currentUser.mealPref,
             emergencyContact: state.currentUser.emergencyContact,
@@ -2902,7 +2894,7 @@
                       <td class="py-2 pr-2"><strong>${escapeHtml(b.customerName)}</strong><br><span class="text-slate-500 font-mono">${escapeHtml(b.id)} • ${escapeHtml(b.phone)}</span></td>
                       <td class="py-2 px-2">${escapeHtml(b.tripTitle)}</td>
                       <td class="py-2 px-2 font-bold">${b.seats}</td>
-                      <td class="py-2 px-2 text-slate-600">${escapeHtml([b.seatPref, b.roomPref, b.mealPref].filter(Boolean).join(' / ') || 'Standard')}</td>
+                      <td class="py-2 px-2 text-slate-600">${escapeHtml([b.roomPref, b.mealPref].filter(Boolean).join(' / ') || 'Standard')}</td>
                       <td class="py-2 px-2 text-[10px] font-bold">${[b.docGovId ? 'ID✓' : 'ID-', b.docPassport ? 'PP✓' : 'PP-', b.docWaiver ? 'W✓' : 'W-'].join(' ')}</td>
                       <td class="py-2 px-2"><span class="px-2 py-0.5 rounded-full ${b.status === 'Confirmed' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'} font-bold">${escapeHtml(b.status)}</span></td>
                     </tr>
@@ -3512,7 +3504,6 @@
             referralApplied: false,
             useLoyalty: false,
             splitCount: 1,
-            seatPref: (u && u.seatPref) || 'Window',
             roomPref: (u && u.roomPref) || 'Triple Sharing',
             mealPref: (u && u.mealPref) || 'Veg',
             emergencyPhone: (u && u.emergencyContact) || '',
@@ -4673,7 +4664,6 @@
               referralApplied: false,
               useLoyalty: false,
               splitCount: 1,
-              seatPref: (u && u.seatPref) || 'Window',
               roomPref: (u && u.roomPref) || 'Triple Sharing',
               mealPref: (u && u.mealPref) || 'Veg',
               emergencyPhone: (u && u.emergencyContact) || '',
@@ -5012,14 +5002,8 @@
                   </div>
                 </div>
 
-                <!-- Seat, Room & Meal Preferences + Emergency Contact -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Seat Preference</label>
-                    <select id="coSeatPref" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
-                      ${['Window', 'Aisle', 'No Preference'].map(o => `<option ${draft.seatPref === o ? 'selected' : ''}>${o}</option>`).join('')}
-                    </select>
-                  </div>
+                <!-- Room & Meal Preferences + Emergency Contact -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">Room Sharing</label>
                     <select id="coRoomPref" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
@@ -5152,13 +5136,13 @@
         if (afBtn && state.travelerProfile) afBtn.addEventListener('click', () => {
           const p = state.travelerProfile;
           draft.customerName = p.name || ''; draft.phone = p.phone || ''; draft.email = p.email || '';
-          draft.seatPref = p.seatPref || ''; draft.roomPref = p.roomPref || ''; draft.mealPref = p.mealPref || '';
+          draft.roomPref = p.roomPref || ''; draft.mealPref = p.mealPref || '';
           draft.emergencyContact = p.emergencyContact || '';
           showToast('Saved profile autofilled!', 'success'); render();
         });
         const spBtn = document.getElementById('saveProfileBtn');
         if (spBtn) spBtn.addEventListener('click', () => {
-          state.travelerProfile = { name: draft.customerName || '', phone: draft.phone || '', email: draft.email || '', seatPref: draft.seatPref || '', roomPref: draft.roomPref || '', mealPref: draft.mealPref || '', emergencyContact: draft.emergencyContact || '' };
+          state.travelerProfile = { name: draft.customerName || '', phone: draft.phone || '', email: draft.email || '', roomPref: draft.roomPref || '', mealPref: draft.mealPref || '', emergencyContact: draft.emergencyContact || '' };
           safeWriteStorage(STORAGE_KEYS.travelerProfile, state.travelerProfile);
           showToast('Traveler profile saved for 10-second checkouts!', 'success'); render();
         });
@@ -5207,7 +5191,6 @@
         root.querySelectorAll('[data-pay-mode]').forEach(btn => {
           btn.addEventListener('click', () => { draft.paymentMode = btn.getAttribute('data-pay-mode'); render(); });
         });
-        const spEl = document.getElementById('coSeatPref'); if (spEl) spEl.addEventListener('change', e => { draft.seatPref = e.target.value; });
         const rpEl = document.getElementById('coRoomPref'); if (rpEl) rpEl.addEventListener('change', e => { draft.roomPref = e.target.value; });
         const mpEl = document.getElementById('coMealPref'); if (mpEl) mpEl.addEventListener('change', e => { draft.mealPref = e.target.value; });
         const emEl = document.getElementById('coEmergency'); if (emEl) emEl.addEventListener('input', e => { draft.emergencyPhone = e.target.value; });
@@ -5490,14 +5473,12 @@
             totalPaid: draft.totalAmount,
             utr,
             referralCode: generateReferralCode(draft.customerName),
-            seatPref: draft.seatPref || 'No Preference',
             roomPref: draft.roomPref || 'Triple Sharing',
             mealPref: draft.mealPref || 'Veg',
             emergencyPhone: draft.emergencyPhone || '',
             addons: Array.isArray(draft.addons) ? [...draft.addons] : [],
             balanceDue: Number(draft.balanceDue) || 0,
             boarded: false,
-            pickedSeats: Array.isArray(draft.pickedSeats) ? [...draft.pickedSeats] : [],
             status: 'Pending',
             createdAt: new Date().toISOString(),
           };
@@ -5587,7 +5568,7 @@
                     <div class="text-[10px] font-bold uppercase tracking-widest text-brand-300">Digital Boarding Pass</div>
                     <div class="text-sm font-extrabold truncate">${escapeHtml(booking.tripTitle)}</div>
                     <div class="text-xs text-slate-300">${escapeHtml(booking.customerName)} • ${booking.seats} Seat${booking.seats > 1 ? 's' : ''} • ${escapeHtml(booking.mealPref || 'Veg')}</div>
-                    <div class="text-[11px] text-slate-400">Seat: ${escapeHtml(booking.seatPref || 'Any')} • Room: ${escapeHtml(booking.roomPref || 'Shared')}</div>
+                    <div class="text-[11px] text-slate-400">Room: ${escapeHtml(booking.roomPref || 'Shared')}</div>
                     ${booking.balanceDue > 0 ? `<div class="text-[11px] font-bold text-amber-300">Balance due at pickup: ${formatINR(booking.balanceDue)}</div>` : ''}
                   </div>
                 </div>
@@ -7293,11 +7274,11 @@
           showToast('No confirmed bookings to export yet.', 'warning');
           return;
         }
-        const headers = ['Booking ID', 'Customer Name', 'Phone/WhatsApp', 'Email', 'Trip Name', 'Dates', 'Seats', 'Seat Pref', 'Room Pref', 'Meal Pref', 'Emergency Contact', 'Base Amount (INR)', 'Tip Amount (INR)', 'Total Paid (INR)', 'Balance Due (INR)', 'Boarded', 'UTR / Transaction ID', 'Status', 'Created At'];
+        const headers = ['Booking ID', 'Customer Name', 'Phone/WhatsApp', 'Email', 'Trip Name', 'Dates', 'Seats', 'Room Pref', 'Meal Pref', 'Emergency Contact', 'Base Amount (INR)', 'Tip Amount (INR)', 'Total Paid (INR)', 'Balance Due (INR)', 'Boarded', 'UTR / Transaction ID', 'Status', 'Created At'];
         const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
         const rows = confirmed.map(b => [
           b.id, b.customerName, b.phone, b.email, b.tripTitle, b.tripDates || '',
-          b.seats, b.seatPref || '', b.roomPref || '', b.mealPref || '', b.emergencyPhone || '',
+          b.seats, b.roomPref || '', b.mealPref || '', b.emergencyPhone || '',
           b.baseAmount, b.tipAmount, b.totalPaid, b.balanceDue || 0, b.boarded ? 'Yes' : 'No', `'${b.utr}`, b.status, b.createdAt
         ].map(esc).join(','));
         const csv = [headers.map(esc).join(','), ...rows].join('\r\n');
